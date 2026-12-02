@@ -413,21 +413,20 @@ public partial class MainWindowViewModel : ObservableObject
     public string OptRemoveIncompatible => Tr("Nicht kompatibles Office automatisch entfernen",
                                               "Remove incompatible Office automatically");
     public string OptRemoveIncompatibleHint => Tr(
-        "An: Office, das sich mit der gewählten Installation nicht verträgt, wird ohne Rückfrage entfernt - " +
-        "MSI-Fassungen (Office 2010 bis 2016) und Click-to-Run mit anderer Architektur oder anderem Kanal.\n" +
-        "Aus: Wird solches Office gefunden, fragt das Programm vorher nach.",
-        "On: Office that is incompatible with the selected installation is removed without asking - " +
+        "Mit Haken: Office, das sich mit der gewählten Installation nicht verträgt, wird ohne Rückfrage " +
+        "entfernt - MSI-Fassungen (Office 2010 bis 2016) und Click-to-Run mit anderer Architektur oder " +
+        "anderem Kanal.\n" +
+        "Ohne Haken: Wird solches Office gefunden, fragt das Programm vorher nach.",
+        "Checked: Office that is incompatible with the selected installation is removed without asking - " +
         "MSI releases (Office 2010 to 2016) and Click-to-Run with a different architecture or channel.\n" +
-        "Off: If such Office is found, the program asks first.");
+        "Unchecked: If such Office is found, the program asks first.");
     public string OptCloseAfterInstall => Tr("Nach erfolgreicher Installation schließen",
                                              "Close after a successful installation");
     public string OptCloseAfterInstallHint => Tr(
-        "An: Ist die Installation ohne Fehler durchgelaufen, beendet sich OfficeInstall von selbst.\n" +
+        "Mit Haken: Ist die Installation ohne Fehler durchgelaufen, beendet sich OfficeInstall von selbst.\n" +
         "Schlägt sie fehl, bleibt das Fenster offen - das Protokoll zeigt, was passiert ist.",
-        "On: Once the installation has finished without errors, OfficeInstall closes by itself.\n" +
+        "Checked: Once the installation has finished without errors, OfficeInstall closes by itself.\n" +
         "If it fails, the window stays open - the log shows what happened.");
-    public string SwitchOn       => Tr("An", "On");
-    public string SwitchOff      => Tr("Aus", "Off");
     public string BtnClearLog    => Tr("Log leeren", "Clear log");
     public string LogTitle       => Tr("Aktivitäts-Protokoll", "Activity log");
     public string TabX64         => Tr("64 Bit", "64-bit");
@@ -1667,8 +1666,8 @@ public partial class MainWindowViewModel : ObservableObject
                 if (automatic)
                 {
                     removeConflicts = true;
-                    Log(Tr("Schalter an - wird vor der Installation entfernt.",
-                           "Switch on - will be removed before installing."));
+                    Log(Tr("Automatisch entfernen ist eingeschaltet - wird vor der Installation entfernt.",
+                           "Automatic removal is on - will be removed before installing."));
                 }
                 else if (window is not null)
                 {

@@ -16,54 +16,17 @@
     <Grid Margin="10" RowDefinitions="Auto,*">
 
         <!-- ============ Kopfzeile ============ -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="2,0,2,7">
-            <!-- Schmal gehalten, damit die Schalter daneben Platz haben: Ein
-                 langer Untertitel bricht lieber in eine zweite Zeile um. -->
-            <StackPanel Grid.Column="0" VerticalAlignment="Center" MaxWidth="290">
+        <!-- Nur Titel, Hell/Dunkel und Sprache. Die beiden Optionen zur
+             Installation standen frueher hier als Schalter; sie sitzen jetzt als
+             Haekchen im Bereich "Paketordner & Modus" - in derselben Optik wie
+             "Alten Stand nach dem Update loeschen". -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,2,7">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
                 <TextBlock Classes="appTitle" Text="{Binding WindowTitle}"/>
                 <TextBlock Classes="appSubtitle" Text="{Binding AppSubtitle}" TextWrapping="Wrap"/>
             </StackPanel>
 
-            <!-- Die beiden Schalter im freien Platz der Kopfzeile: Sie gelten
-                 für jede Installation und gehören nicht zu Paketordner und Modus.
-                 Nebeneinander; wird das Fenster zu schmal, rutscht der zweite
-                 in eine eigene Zeile, statt abgeschnitten zu werden. -->
-            <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="24,0,12,0"
-                       Orientation="Horizontal" ItemSpacing="24">
-                <!-- Nicht kompatibles Office: An = vor der Installation ohne
-                     Rückfrage entfernen, Aus = vorher nachfragen. -->
-                <Grid ColumnDefinitions="Auto,*">
-                    <ToggleSwitch Grid.Column="0" Classes="opt"
-                                  IsChecked="{Binding RemoveIncompatibleOffice}"
-                                  OnContent="{Binding SwitchOn}"
-                                  OffContent="{Binding SwitchOff}"
-                                  ToolTip.Tip="{Binding OptRemoveIncompatibleHint}"
-                                  IsEnabled="{Binding UiEnabled}"/>
-                    <TextBlock Grid.Column="1" Text="{Binding OptRemoveIncompatible}"
-                               FontSize="10.5" TextWrapping="Wrap"
-                               VerticalAlignment="Center" Margin="8,0,0,0"
-                               ToolTip.Tip="{Binding OptRemoveIncompatibleHint}"
-                               Foreground="{DynamicResource TextBrush}"/>
-                </Grid>
-
-                <!-- Nach einer fehlerfreien Installation von selbst beenden.
-                     Bei einem Fehler bleibt das Fenster offen. -->
-                <Grid ColumnDefinitions="Auto,*">
-                    <ToggleSwitch Grid.Column="0" Classes="opt"
-                                  IsChecked="{Binding CloseAfterInstall}"
-                                  OnContent="{Binding SwitchOn}"
-                                  OffContent="{Binding SwitchOff}"
-                                  ToolTip.Tip="{Binding OptCloseAfterInstallHint}"
-                                  IsEnabled="{Binding UiEnabled}"/>
-                    <TextBlock Grid.Column="1" Text="{Binding OptCloseAfterInstall}"
-                               FontSize="10.5" TextWrapping="Wrap"
-                               VerticalAlignment="Center" Margin="8,0,0,0"
-                               ToolTip.Tip="{Binding OptCloseAfterInstallHint}"
-                               Foreground="{DynamicResource TextBrush}"/>
-                </Grid>
-            </WrapPanel>
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                 <Button Classes="secondary" Width="38" Content="{Binding ThemeIcon}"
                         FontSize="14" ToolTip.Tip="Hell-/Dunkelmodus"
                         Command="{Binding ToggleThemeCommand}"/>
@@ -148,6 +111,26 @@
                                       IsChecked="{Binding CleanupAfterUpdate}"
                                       IsEnabled="{Binding UiEnabled}"/>
                         </Grid>
+
+                        <!-- Die beiden Optionen zur Installation. Nebeneinander; wird
+                             der Bereich zu schmal, rutscht die zweite in eine eigene
+                             Zeile, statt abgeschnitten zu werden. -->
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="20" Margin="0,4,0,0">
+                            <!-- Haken = vor der Installation ohne Rueckfrage entfernen,
+                                 ohne Haken = vorher nachfragen. Beim Start immer aus. -->
+                            <CheckBox Classes="opt" VerticalAlignment="Center"
+                                      Content="{Binding OptRemoveIncompatible}"
+                                      ToolTip.Tip="{Binding OptRemoveIncompatibleHint}"
+                                      IsChecked="{Binding RemoveIncompatibleOffice}"
+                                      IsEnabled="{Binding UiEnabled}"/>
+                            <!-- Nach einer fehlerfreien Installation von selbst beenden.
+                                 Bei einem Fehler bleibt das Fenster offen. -->
+                            <CheckBox Classes="opt" VerticalAlignment="Center"
+                                      Content="{Binding OptCloseAfterInstall}"
+                                      ToolTip.Tip="{Binding OptCloseAfterInstallHint}"
+                                      IsChecked="{Binding CloseAfterInstall}"
+                                      IsEnabled="{Binding UiEnabled}"/>
+                        </WrapPanel>
 
                         <!-- Beim Herunterladen zeigt der Balken einen echten Anteil,
                              sobald es eine Vergleichsgroesse gibt (ProgressKnown).

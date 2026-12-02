@@ -8,6 +8,13 @@ Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
 
 ### Geändert
 
+- **Aufgeräumte Kopfzeile.** *Nicht kompatibles Office automatisch entfernen*
+  und *Nach erfolgreicher Installation schließen* sind keine Schalter oben in
+  der Kopfzeile mehr, sondern Häkchen im Bereich *Paketordner & Modus* – in
+  derselben Optik wie *Alten Stand nach dem Update löschen*. Oben stehen nur
+  noch Titel, Hell/Dunkel und Sprache. Voreinstellungen unverändert: Entfernen
+  ohne Haken, Schließen mit Haken.
+- Avalonia 12.1.6 (bisher 12.1.4).
 - **Gebaut wird immer mit der neuesten LTS-Version von .NET** – nicht mit der
   neuesten Version überhaupt. Die Workflows holen sich ihr SDK über die gemeinsame
   Aktion `.github/actions/dotnet-lts` aus der Versionsliste von Microsoft, ohne
@@ -73,10 +80,6 @@ Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
   gefolgt.
 - Workflows: Bauen und Prüfen laufen nur mit Leserechten; Schreibrechte haben
   allein die beiden Veröffentlichungsaufgaben, die nie gleichzeitig laufen.
-
-### Geändert
-
-- Avalonia 12.1.6 (bisher 12.1.4).
 
 ### Dokumentation
 

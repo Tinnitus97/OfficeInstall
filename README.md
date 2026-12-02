@@ -36,6 +36,9 @@ und die *Inventarisierung*.
 - **`setup.exe` wird vor jedem Start geprüft** (Signatur von Microsoft), und der
   Browser öffnet sich ohne Administratorrechte.
 - **Rückfrage beim Schließen**, solange das Deployment Tool noch arbeitet.
+- **Aufgeräumte Kopfzeile:** Die beiden Optionen zur Installation sind jetzt
+  Häkchen im Bereich *Paketordner & Modus*, oben stehen nur noch Titel,
+  Hell/Dunkel und Sprache.
 
 ### Neu in 1.5.0
 
@@ -618,22 +621,22 @@ sich ineinander umstellen und gelten als passend.
 
 ![Rückfrage bei nicht kompatiblem Office: Entfernen, Behalten oder Abbrechen](docs/bilder/konflikt.png)
 
-### Der Schalter
+### Die Option
 
-**Nicht kompatibles Office automatisch entfernen** — oben in der Kopfzeile, neben
-**Nach erfolgreicher Installation schließen**.
+**Nicht kompatibles Office automatisch entfernen** — ein Häkchen im Bereich
+*Paketordner & Modus*, neben **Nach erfolgreicher Installation schließen**.
 
-| Schalter | Was passiert |
+| Häkchen | Was passiert |
 | --- | --- |
-| **Aus** | Wird etwas gefunden, kommt vorher eine Rückfrage mit der Liste: **Entfernen**, **Behalten** oder **Abbrechen**. |
-| **An** | Keine Rückfrage — das Gefundene wird entfernt. Was entfernt wird, steht im Protokoll. |
+| **ohne** | Wird etwas gefunden, kommt vorher eine Rückfrage mit der Liste: **Entfernen**, **Behalten** oder **Abbrechen**. |
+| **mit** | Keine Rückfrage — das Gefundene wird entfernt. Was entfernt wird, steht im Protokoll. |
 
 Eine Abfrage **Installation starten** gibt es nicht: Der Klick auf
 **Installieren** ist die Bestätigung. Ist alles kompatibel, startet die
 Installation also sofort. Laufende Office-Programme werden dabei weiterhin
 geschlossen (`FORCEAPPSHUTDOWN` aus der Vorlage).
 
-Der Schalter steht bei jedem Start auf **Aus**. Etwas, das ohne Rückfrage
+Das Häkchen ist bei jedem Start **nicht** gesetzt. Etwas, das ohne Rückfrage
 Software deinstalliert, soll man bewusst einschalten — nicht unbemerkt vom
 letzten Mal erben.
 
@@ -657,9 +660,10 @@ Vorlage es vorsieht.
 
 ## Nach der Installation schließen
 
-Mit **Nach erfolgreicher Installation schließen** (Kopfzeile) beendet sich
-der Launcher von selbst, sobald das Deployment Tool ohne Fehler fertig ist. Die
-Option steht bei jedem Start auf **An** und lässt sich abschalten.
+Mit **Nach erfolgreicher Installation schließen** (Häkchen im Bereich
+*Paketordner & Modus*) beendet sich der Launcher von selbst, sobald das
+Deployment Tool ohne Fehler fertig ist. Das Häkchen ist bei jedem Start gesetzt
+und lässt sich abwählen.
 
 Schlägt die Installation fehl, bleibt das Fenster in jedem Fall offen — dann
 wird das Protokoll gebraucht.
@@ -700,9 +704,9 @@ Datei zu `Protokoll.alt.txt`, und eine neue beginnt).
 2. EXE starten und die UAC-Abfrage mit **Ja** bestätigen. Fehlt noch etwas
    (Vorlagen, Deployment Tool), richtet sich der Ordner von selbst ein; danach
    wird er durchsucht.
-3. **64 Bit** oder **32 Bit** wählen und den **Modus** festlegen. Oben in der
-   Kopfzeile bei Bedarf **Nicht kompatibles Office automatisch entfernen** und
-   **Nach erfolgreicher Installation schließen** einstellen.
+3. **64 Bit** oder **32 Bit** wählen und den **Modus** festlegen. Darunter bei
+   Bedarf **Nicht kompatibles Office automatisch entfernen** und
+   **Nach erfolgreicher Installation schließen** an- oder abhaken.
 4. Bei der gewünschten Zeile auf **Installieren** klicken — es geht ohne weitere
    Rückfrage los. Den Fortschritt zeigt das Installationsfenster von Microsoft;
    das Ergebnis steht danach im Protokoll.
