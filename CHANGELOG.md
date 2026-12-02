@@ -2,10 +2,23 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
-## [Unveröffentlicht]
+## [1.5.1] – 2026-11-10
+
+Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
 
 ### Geändert
 
+- **Aufgeräumte Kopfzeile, Optionen als Knöpfe.** *Nicht kompatibles Office
+  automatisch entfernen* und *Nach erfolgreicher Installation schließen* sind
+  keine Schalter oben in der Kopfzeile mehr, und *Alten Stand nach dem Update
+  löschen* ist kein Häkchen mehr. Alle drei sind jetzt Umschalt-Knöpfe in
+  derselben Optik wie **Deployment Tool prüfen** und **Downloadseite** und
+  stehen mit ihnen in einer Zeile: **Altes Office entfernen**, **Danach
+  schließen**, **Alte Stände löschen** – eingeschaltet blau mit Haken, der volle
+  Name steht im Tooltip. Der Stand des Deployment Tools steht dafür rechts
+  neben der Modus-Erklärung. Oben stehen nur noch Titel,
+  Hell/Dunkel und Sprache. Voreinstellungen unverändert.
+- Avalonia 12.2.0 (bisher 12.1.4).
 - **Gebaut wird immer mit der neuesten LTS-Version von .NET** – nicht mit der
   neuesten Version überhaupt. Die Workflows holen sich ihr SDK über die gemeinsame
   Aktion `.github/actions/dotnet-lts` aus der Versionsliste von Microsoft, ohne
@@ -18,10 +31,59 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
 ### Behoben
 
+- **Ein abgebrochener Download galt als „aktueller Stand“.** Das Deployment
+  Tool legt den Ordner der neuen Version sofort an; brach der Download ab,
+  stand er grün in der Liste, und die Offline-Installation nahm genau diesen
+  halben Stand. Jetzt hält ein Merkzettel in `Office\Data` fest, was vor dem
+  Download vollständig war — nur das gilt, bis die Nachprüfung bestanden ist.
+  Die Zeile zeigt *Download unvollständig* und bietet **Offline fortsetzen** an.
+- **Bestand ohne `v32.cab`/`v64.cab` galt als brauchbar.** Er wird jetzt
+  übergangen; im Modus *Automatisch* wird dann online installiert.
+- **„Fertig!“ allein wegen Rückgabewert 0.** Nach der Installation wird in der
+  Registry nachgesehen, ob das Produkt eingetragen ist; sonst bleibt das
+  Fenster offen und meldet *Installation nicht bestätigt*. Nach dem Entfernen
+  wird geprüft, ob das alte Office wirklich weg ist.
+- **Fenster schloss sich mitten in einem Vorgang ohne Rückfrage** — der
+  Download lief unsichtbar weiter. Jetzt wird gefragt; *Offen lassen* ist die
+  Vorgabe. Ordner beendeter Fenster werden erst nach zwölf Stunden weggeräumt,
+  weil das Deployment Tool daraus noch arbeiten kann.
+- Nach einem fehlgeschlagenen Download wird die Liste neu eingelesen.
+- Neben der Version steht die Größe dieses Stands, nicht mehr die des ganzen
+  Ordners (alter plus neuer Stand).
+- „Updates verfügbar: …“ über der Liste wechselt mit der Sprache.
+- Sammellauf: Das Ergebnis nennt erfolgreich, fehlgeschlagen und nicht mehr
+  begonnen getrennt.
+- Fortschritt beginnt mit „0 MB“ statt „?“; bei leerem Ordner entfällt die
+  Zeile „alles aktuell (0 Bestände)“.
+- Fehler beim Laden des Deployment Tools: Die Meldung sagt, was misslungen ist
+  und wie es weitergeht, statt nur den Systemtext zu zeigen. Scheitert der
+  Start der neuen Fassung beim Programm-Update, erscheint jetzt eine Meldung.
+- Dialoge lassen sich mit Enter und Esc bedienen (Enter nie für eine
+  zerstörerische Antwort); lange Beschriftungen passen in die Schaltflächen.
+- „Medium (.img)“ war abgeschnitten; bei aufgeklappten älteren Fassungen
+  bleibt mehr von der Produktliste sichtbar.
 - Die Schaltfläche **Offline aktualisieren** war zu schmal, das letzte Wort
   wurde abgeschnitten.
 - Im Protokoll stand der Ort der `setup.exe` mit einem überzähligen Punkt
   (`.setup.exe`, `.x64\Current\setup.exe`) statt `.\setup.exe`.
+
+### Sicherheit
+
+- **`setup.exe` wird vor jedem Start geprüft.** Sie startet mit
+  Administratorrechten, liegt aber im Paketordner oder als Kopie unter
+  `%TEMP%`. Vor jedem Start muss sie gültig von *Microsoft Corporation*
+  signiert sein und bleibt von der Prüfung bis nach dem Start gesperrt. Sonst
+  erscheint eine Rückfrage mit dem Grund; *Abbrechen* ist die Vorgabe.
+- **Programm-Update:** Die Prüfsumme der neuen EXE wird unmittelbar vor dem
+  Start ein zweites Mal verglichen, die Datei bleibt bis dahin gesperrt.
+- **Browser ohne Administratorrechte.** „Was ist neu?“, die Downloadseite und
+  die älteren Fassungen öffneten den Browser bisher aus dem Adminprozess. Jetzt
+  geht der Aufruf über die Shell des Benutzers, und geöffnet werden nur noch
+  `https`-Adressen (die Adresse hinter „Was ist neu?“ stammt aus `update.json`).
+- Beim Aufräumen und Messen wird Ordnerverknüpfungen (Junctions) nicht mehr
+  gefolgt.
+- Workflows: Bauen und Prüfen laufen nur mit Leserechten; Schreibrechte haben
+  allein die beiden Veröffentlichungsaufgaben, die nie gleichzeitig laufen.
 
 ### Dokumentation
 
