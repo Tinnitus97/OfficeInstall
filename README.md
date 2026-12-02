@@ -36,9 +36,9 @@ und die *Inventarisierung*.
 - **`setup.exe` wird vor jedem Start geprüft** (Signatur von Microsoft), und der
   Browser öffnet sich ohne Administratorrechte.
 - **Rückfrage beim Schließen**, solange das Deployment Tool noch arbeitet.
-- **Aufgeräumte Kopfzeile:** Die beiden Optionen zur Installation sind jetzt
-  Häkchen im Bereich *Paketordner & Modus*, oben stehen nur noch Titel,
-  Hell/Dunkel und Sprache.
+- **Aufgeräumte Kopfzeile:** Die drei Optionen sind jetzt Umschalt-Knöpfe in
+  der Zeile mit **Deployment Tool prüfen** und **Downloadseite** — eingeschaltet
+  blau mit Haken. Oben stehen nur noch Titel, Hell/Dunkel und Sprache.
 
 ### Neu in 1.5.0
 
@@ -560,7 +560,7 @@ einem erfolgreichen Download räumt der Launcher deshalb auf:
 - `v32.cab`, `v64.cab` und alles Übrige bleiben unangetastet
 
 Der freigewordene Platz steht im Protokoll. Abschaltbar über die Option
-**Alten Stand nach dem Update löschen**.
+**Alte Stände löschen** (Umschalt-Knopf neben **Deployment Tool prüfen**).
 
 ---
 
@@ -623,20 +623,22 @@ sich ineinander umstellen und gelten als passend.
 
 ### Die Option
 
-**Nicht kompatibles Office automatisch entfernen** — ein Häkchen im Bereich
-*Paketordner & Modus*, neben **Nach erfolgreicher Installation schließen**.
+**Konflikte entfernen** — ein Umschalt-Knopf im Bereich *Paketordner & Modus*,
+in der Zeile mit **Danach schließen**, **Alte Stände löschen** und den beiden
+Knöpfen zum Deployment Tool. Eingeschaltet ist er blau mit Haken; der Tooltip
+nennt den vollen Namen *Nicht kompatibles Office automatisch entfernen*.
 
-| Häkchen | Was passiert |
+| Knopf | Was passiert |
 | --- | --- |
-| **ohne** | Wird etwas gefunden, kommt vorher eine Rückfrage mit der Liste: **Entfernen**, **Behalten** oder **Abbrechen**. |
-| **mit** | Keine Rückfrage — das Gefundene wird entfernt. Was entfernt wird, steht im Protokoll. |
+| **aus** (grau) | Wird etwas gefunden, kommt vorher eine Rückfrage mit der Liste: **Entfernen**, **Behalten** oder **Abbrechen**. |
+| **an** (blau, ✓) | Keine Rückfrage — das Gefundene wird entfernt. Was entfernt wird, steht im Protokoll. |
 
 Eine Abfrage **Installation starten** gibt es nicht: Der Klick auf
 **Installieren** ist die Bestätigung. Ist alles kompatibel, startet die
 Installation also sofort. Laufende Office-Programme werden dabei weiterhin
 geschlossen (`FORCEAPPSHUTDOWN` aus der Vorlage).
 
-Das Häkchen ist bei jedem Start **nicht** gesetzt. Etwas, das ohne Rückfrage
+Der Knopf ist bei jedem Start **aus**. Etwas, das ohne Rückfrage
 Software deinstalliert, soll man bewusst einschalten — nicht unbemerkt vom
 letzten Mal erben.
 
@@ -660,10 +662,11 @@ Vorlage es vorsieht.
 
 ## Nach der Installation schließen
 
-Mit **Nach erfolgreicher Installation schließen** (Häkchen im Bereich
-*Paketordner & Modus*) beendet sich der Launcher von selbst, sobald das
-Deployment Tool ohne Fehler fertig ist. Das Häkchen ist bei jedem Start gesetzt
-und lässt sich abwählen.
+Mit **Danach schließen** (Umschalt-Knopf im Bereich *Paketordner & Modus*,
+im Tooltip *Nach erfolgreicher Installation schließen*) beendet sich der
+Launcher von selbst, sobald das Deployment Tool ohne Fehler fertig ist. Der
+Knopf ist bei jedem Start eingeschaltet und lässt sich mit einem Klick
+ausschalten.
 
 Schlägt die Installation fehl, bleibt das Fenster in jedem Fall offen — dann
 wird das Protokoll gebraucht.
@@ -705,8 +708,8 @@ Datei zu `Protokoll.alt.txt`, und eine neue beginnt).
    (Vorlagen, Deployment Tool), richtet sich der Ordner von selbst ein; danach
    wird er durchsucht.
 3. **64 Bit** oder **32 Bit** wählen und den **Modus** festlegen. Darunter bei
-   Bedarf **Nicht kompatibles Office automatisch entfernen** und
-   **Nach erfolgreicher Installation schließen** an- oder abhaken.
+   Bedarf **Konflikte entfernen**, **Danach schließen** und **Alte Stände
+   löschen** ein- oder ausschalten (eingeschaltet: blau mit Haken).
 4. Bei der gewünschten Zeile auf **Installieren** klicken — es geht ohne weitere
    Rückfrage los. Den Fortschritt zeigt das Installationsfenster von Microsoft;
    das Ergebnis steht danach im Protokoll.

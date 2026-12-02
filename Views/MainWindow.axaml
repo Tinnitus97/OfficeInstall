@@ -45,7 +45,19 @@
                 <!-- Paketordner, Architektur und Modus -->
                 <Border Grid.Row="0" Classes="panel">
                     <StackPanel>
-                        <TextBlock Classes="section" Text="{Binding SectionSource}"/>
+                        <!-- Ueberschrift links, rechts der Stand des Deployment Tools -
+                             wie "Updates verfuegbar" bei der Produktliste. Er stand
+                             frueher vor den beiden Knoepfen zum Deployment Tool; dort
+                             sitzen jetzt die drei Optionen. -->
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock Grid.Column="0" Classes="section" Text="{Binding SectionSource}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding OdtStatusText}"
+                                       Foreground="{Binding OdtStatusBrush}"
+                                       ToolTip.Tip="{Binding OdtStatusText}"
+                                       FontSize="10" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Margin="12,0,2,4"/>
+                        </Grid>
 
                         <!-- Ordner + Schaltflächen in einer Zeile -->
                         <Grid ColumnDefinitions="Auto,*,34,Auto,Auto" Margin="0,0,0,5">
@@ -94,43 +106,11 @@
                             </Border>
                         </Grid>
 
-                        <!-- Modus-Erklärung und die Aufräum-Option in EINER Zeile.
-                             Die Erklärung darf umbrechen - sie ist der einzige längere Text
-                             hier und würde sonst mitten im Satz abgeschnitten. Das
-                             Suchergebnis stand frueher ebenfalls hier und liess die
-                             Erklaerung bei jedem Tastendruck neu umbrechen - es sitzt
-                             jetzt im Suchfeld. -->
-                        <Grid ColumnDefinitions="*,Auto" Margin="2,5,0,0">
-                            <TextBlock Grid.Column="0" Text="{Binding ModeHint}"
-                                       FontSize="10" TextWrapping="Wrap" LineHeight="13"
-                                       VerticalAlignment="Center" Margin="0,0,8,0"
-                                       Foreground="{DynamicResource SubtextBrush}"/>
-                            <CheckBox Grid.Column="1" Classes="opt" VerticalAlignment="Center"
-                                      Content="{Binding OptCleanup}"
-                                      ToolTip.Tip="{Binding OptCleanupHint}"
-                                      IsChecked="{Binding CleanupAfterUpdate}"
-                                      IsEnabled="{Binding UiEnabled}"/>
-                        </Grid>
-
-                        <!-- Die beiden Optionen zur Installation. Nebeneinander; wird
-                             der Bereich zu schmal, rutscht die zweite in eine eigene
-                             Zeile, statt abgeschnitten zu werden. -->
-                        <WrapPanel Orientation="Horizontal" ItemSpacing="20" Margin="0,4,0,0">
-                            <!-- Haken = vor der Installation ohne Rueckfrage entfernen,
-                                 ohne Haken = vorher nachfragen. Beim Start immer aus. -->
-                            <CheckBox Classes="opt" VerticalAlignment="Center"
-                                      Content="{Binding OptRemoveIncompatible}"
-                                      ToolTip.Tip="{Binding OptRemoveIncompatibleHint}"
-                                      IsChecked="{Binding RemoveIncompatibleOffice}"
-                                      IsEnabled="{Binding UiEnabled}"/>
-                            <!-- Nach einer fehlerfreien Installation von selbst beenden.
-                                 Bei einem Fehler bleibt das Fenster offen. -->
-                            <CheckBox Classes="opt" VerticalAlignment="Center"
-                                      Content="{Binding OptCloseAfterInstall}"
-                                      ToolTip.Tip="{Binding OptCloseAfterInstallHint}"
-                                      IsChecked="{Binding CloseAfterInstall}"
-                                      IsEnabled="{Binding UiEnabled}"/>
-                        </WrapPanel>
+                        <!-- Modus-Erklärung. Darf umbrechen - sie ist der einzige längere
+                             Text hier und würde sonst mitten im Satz abgeschnitten. -->
+                        <TextBlock Text="{Binding ModeHint}" Margin="2,5,0,0"
+                                   FontSize="10" TextWrapping="Wrap" LineHeight="13"
+                                   Foreground="{DynamicResource SubtextBrush}"/>
 
                         <!-- Beim Herunterladen zeigt der Balken einen echten Anteil,
                              sobald es eine Vergleichsgroesse gibt (ProgressKnown).
@@ -146,19 +126,44 @@
                                          IsIndeterminate="{Binding !ProgressKnown}"/>
                         </Panel>
 
-                        <!-- Deployment Tool und Sammel-Aktualisierung -->
-                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,6,0,0">
-                            <TextBlock Grid.Column="0" Text="{Binding OdtStatusText}"
-                                       Foreground="{Binding OdtStatusBrush}"
-                                       FontSize="10" TextWrapping="Wrap"
-                                       VerticalAlignment="Center" Margin="2,0,6,0"/>
-                            <Button Grid.Column="1" Classes="secondary" Margin="0"
-                                    Content="{Binding BtnOdtUpdate}"
-                                    Command="{Binding UpdateDeploymentToolCommand}"
-                                    IsEnabled="{Binding UiEnabled}"/>
-                            <Button Grid.Column="2" Classes="secondary" Margin="4,0,0,0"
-                                    Content="{Binding BtnOdtPage}"
-                                    Command="{Binding OpenDeploymentToolPageCommand}"/>
+                        <!-- Die drei Optionen und die beiden Knoepfe zum Deployment Tool
+                             in EINER Zeile, alle in derselben Knopf-Optik. Die Optionen
+                             sind Umschalter: eingeschaltet blau mit Haken (wie "64 Bit"
+                             und "Automatisch" darueber), ausgeschaltet grau. Wird der
+                             Bereich zu schmal, rutschen die Optionen in eine zweite
+                             Zeile, statt abgeschnitten zu werden. -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <WrapPanel Grid.Column="0" Orientation="Horizontal" ItemSpacing="4" LineSpacing="4"
+                                       VerticalAlignment="Center" Margin="0,0,4,0">
+                                <!-- An = vor der Installation ohne Rueckfrage entfernen,
+                                     aus = vorher nachfragen. Beim Start immer aus. -->
+                                <ToggleButton Classes="option"
+                                              Content="{Binding OptRemoveIncompatible}"
+                                              ToolTip.Tip="{Binding OptRemoveIncompatibleHint}"
+                                              IsChecked="{Binding RemoveIncompatibleOffice}"
+                                              IsEnabled="{Binding UiEnabled}"/>
+                                <!-- Nach einer fehlerfreien Installation von selbst beenden.
+                                     Bei einem Fehler bleibt das Fenster offen. -->
+                                <ToggleButton Classes="option"
+                                              Content="{Binding OptCloseAfterInstall}"
+                                              ToolTip.Tip="{Binding OptCloseAfterInstallHint}"
+                                              IsChecked="{Binding CloseAfterInstall}"
+                                              IsEnabled="{Binding UiEnabled}"/>
+                                <ToggleButton Classes="option"
+                                              Content="{Binding OptCleanup}"
+                                              ToolTip.Tip="{Binding OptCleanupHint}"
+                                              IsChecked="{Binding CleanupAfterUpdate}"
+                                              IsEnabled="{Binding UiEnabled}"/>
+                            </WrapPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                                <Button Classes="secondary" Margin="0"
+                                        Content="{Binding BtnOdtUpdate}"
+                                        Command="{Binding UpdateDeploymentToolCommand}"
+                                        IsEnabled="{Binding UiEnabled}"/>
+                                <Button Classes="secondary" Margin="0"
+                                        Content="{Binding BtnOdtPage}"
+                                        Command="{Binding OpenDeploymentToolPageCommand}"/>
+                            </StackPanel>
                         </Grid>
 
                         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">

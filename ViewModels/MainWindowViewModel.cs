@@ -404,29 +404,40 @@ public partial class MainWindowViewModel : ObservableObject
     public string BtnUpdateAll   => Tr("Alle Offline-Bestände aktualisieren oder runterladen",
                                        "Update or download all offline sets");
     public string BtnCancelBatch => Tr("Abbrechen", "Cancel");
-    public string OptCleanup     => Tr("Alten Stand nach dem Update löschen",
-                                       "Delete the previous build after updating");
-    public string OptCleanupHint => Tr("Nach einem erfolgreichen Download werden ältere Versionsordner " +
-                                       "aus Office\\Data entfernt. v32.cab und v64.cab bleiben erhalten.",
-                                       "After a successful download, older version folders are removed " +
-                                       "from Office\\Data. v32.cab and v64.cab are kept.");
-    public string OptRemoveIncompatible => Tr("Nicht kompatibles Office automatisch entfernen",
-                                              "Remove incompatible Office automatically");
+    // Die drei Optionen sind Umschalt-Knoepfe in der Zeile des Deployment
+    // Tools - die Beschriftung muss deshalb kurz sein. Der volle Name und was
+    // ein- und ausgeschaltet bedeutet, steht im Tooltip.
+    public string OptCleanup     => Tr("Alte Stände löschen", "Delete old builds");
+    public string OptCleanupHint => Tr(
+        "Alten Stand nach dem Update löschen\n" +
+        "Eingeschaltet (blau): Nach einem erfolgreichen Download werden ältere Versionsordner aus " +
+        "Office\\Data entfernt. v32.cab und v64.cab bleiben erhalten.\n" +
+        "Ausgeschaltet: Alte Stände bleiben liegen.",
+        "Delete the previous build after updating\n" +
+        "On (blue): After a successful download, older version folders are removed from Office\\Data. " +
+        "v32.cab and v64.cab are kept.\n" +
+        "Off: Old builds are kept.");
+    public string OptRemoveIncompatible => Tr("Konflikte entfernen", "Remove conflicts");
     public string OptRemoveIncompatibleHint => Tr(
-        "Mit Haken: Office, das sich mit der gewählten Installation nicht verträgt, wird ohne Rückfrage " +
-        "entfernt - MSI-Fassungen (Office 2010 bis 2016) und Click-to-Run mit anderer Architektur oder " +
-        "anderem Kanal.\n" +
-        "Ohne Haken: Wird solches Office gefunden, fragt das Programm vorher nach.",
-        "Checked: Office that is incompatible with the selected installation is removed without asking - " +
+        "Nicht kompatibles Office automatisch entfernen\n" +
+        "Eingeschaltet (blau): Office, das sich mit der gewählten Installation nicht verträgt, wird ohne " +
+        "Rückfrage entfernt - MSI-Fassungen (Office 2010 bis 2016) und Click-to-Run mit anderer " +
+        "Architektur oder anderem Kanal.\n" +
+        "Ausgeschaltet: Wird solches Office gefunden, fragt das Programm vorher nach. " +
+        "Beim Start immer ausgeschaltet.",
+        "Remove incompatible Office automatically\n" +
+        "On (blue): Office that is incompatible with the selected installation is removed without asking - " +
         "MSI releases (Office 2010 to 2016) and Click-to-Run with a different architecture or channel.\n" +
-        "Unchecked: If such Office is found, the program asks first.");
-    public string OptCloseAfterInstall => Tr("Nach erfolgreicher Installation schließen",
-                                             "Close after a successful installation");
+        "Off: If such Office is found, the program asks first. Always off at startup.");
+    public string OptCloseAfterInstall => Tr("Danach schließen", "Close when done");
     public string OptCloseAfterInstallHint => Tr(
-        "Mit Haken: Ist die Installation ohne Fehler durchgelaufen, beendet sich OfficeInstall von selbst.\n" +
-        "Schlägt sie fehl, bleibt das Fenster offen - das Protokoll zeigt, was passiert ist.",
-        "Checked: Once the installation has finished without errors, OfficeInstall closes by itself.\n" +
-        "If it fails, the window stays open - the log shows what happened.");
+        "Nach erfolgreicher Installation schließen\n" +
+        "Eingeschaltet (blau): Ist die Installation ohne Fehler durchgelaufen, beendet sich OfficeInstall " +
+        "von selbst.\n" +
+        "Ausgeschaltet oder bei einem Fehler bleibt das Fenster offen - das Protokoll zeigt, was passiert ist.",
+        "Close after a successful installation\n" +
+        "On (blue): Once the installation has finished without errors, OfficeInstall closes by itself.\n" +
+        "When off, or if it fails, the window stays open - the log shows what happened.");
     public string BtnClearLog    => Tr("Log leeren", "Clear log");
     public string LogTitle       => Tr("Aktivitäts-Protokoll", "Activity log");
     public string TabX64         => Tr("64 Bit", "64-bit");

@@ -290,12 +290,56 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
-        <!-- ============ CheckBox ============ -->
-        <Style Selector="CheckBox.opt">
+        <!-- ============ Options-Knopf (Umschalter) ============
+             Sieht aus wie Button.secondary. Eingeschaltet: blau mit Haken - wie
+             die gewaehlten Segmente "64 Bit" und "Automatisch". -->
+        <Style Selector="ToggleButton.option">
+            <Setter Property="Background" Value="{DynamicResource Surface0Brush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Surface1Brush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="24"/>
             <Setter Property="FontSize" Value="10.5"/>
-            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="6,0"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="box" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" Spacing="4"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock x:Name="mark" Text="✓" FontWeight="Bold" IsVisible="False"
+                                       VerticalAlignment="Center"/>
+                            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ToggleButton.option:pointerover /template/ Border#box">
+            <Setter Property="Background" Value="{DynamicResource Surface1Brush}"/>
+        </Style>
+        <Style Selector="ToggleButton.option:checked">
+            <Setter Property="Foreground" Value="{DynamicResource CrustBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="ToggleButton.option:checked /template/ Border#box">
+            <Setter Property="Background" Value="{DynamicResource BlueBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BlueBrush}"/>
+        </Style>
+        <Style Selector="ToggleButton.option:checked:pointerover /template/ Border#box">
+            <Setter Property="Background" Value="{DynamicResource LavenderBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LavenderBrush}"/>
+        </Style>
+        <Style Selector="ToggleButton.option:checked /template/ TextBlock#mark">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="ToggleButton.option:disabled">
+            <Setter Property="Opacity" Value="0.35"/>
         </Style>
     </Application.Styles>
 </Application>

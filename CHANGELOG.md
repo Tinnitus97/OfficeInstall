@@ -8,12 +8,16 @@ Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
 
 ### Geändert
 
-- **Aufgeräumte Kopfzeile.** *Nicht kompatibles Office automatisch entfernen*
-  und *Nach erfolgreicher Installation schließen* sind keine Schalter oben in
-  der Kopfzeile mehr, sondern Häkchen im Bereich *Paketordner & Modus* – in
-  derselben Optik wie *Alten Stand nach dem Update löschen*. Oben stehen nur
-  noch Titel, Hell/Dunkel und Sprache. Voreinstellungen unverändert: Entfernen
-  ohne Haken, Schließen mit Haken.
+- **Aufgeräumte Kopfzeile, Optionen als Knöpfe.** *Nicht kompatibles Office
+  automatisch entfernen* und *Nach erfolgreicher Installation schließen* sind
+  keine Schalter oben in der Kopfzeile mehr, und *Alten Stand nach dem Update
+  löschen* ist kein Häkchen mehr. Alle drei sind jetzt Umschalt-Knöpfe in
+  derselben Optik wie **Deployment Tool prüfen** und **Downloadseite** und
+  stehen mit ihnen in einer Zeile: **Konflikte entfernen**, **Danach
+  schließen**, **Alte Stände löschen** – eingeschaltet blau mit Haken, der volle
+  Name steht im Tooltip. Der Stand des Deployment Tools steht dafür rechts in
+  der Überschrift *Paketordner & Modus*. Oben stehen nur noch Titel,
+  Hell/Dunkel und Sprache. Voreinstellungen unverändert.
 - Avalonia 12.1.6 (bisher 12.1.4).
 - **Gebaut wird immer mit der neuesten LTS-Version von .NET** – nicht mit der
   neuesten Version überhaupt. Die Workflows holen sich ihr SDK über die gemeinsame
