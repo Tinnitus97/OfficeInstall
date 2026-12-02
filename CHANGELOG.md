@@ -18,7 +18,7 @@ Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
   Name steht im Tooltip. Der Stand des Deployment Tools steht dafür rechts
   neben der Modus-Erklärung. Oben stehen nur noch Titel,
   Hell/Dunkel und Sprache. Voreinstellungen unverändert.
-- Avalonia 12.1.6 (bisher 12.1.4).
+- Avalonia 12.2.0 (bisher 12.1.4).
 - **Gebaut wird immer mit der neuesten LTS-Version von .NET** – nicht mit der
   neuesten Version überhaupt. Die Workflows holen sich ihr SDK über die gemeinsame
   Aktion `.github/actions/dotnet-lts` aus der Versionsliste von Microsoft, ohne

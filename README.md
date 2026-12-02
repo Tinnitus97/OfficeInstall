@@ -734,7 +734,7 @@ erkannt.
 | | |
 | --- | --- |
 | **Sprache** | C# |
-| **UI-Framework** | [Avalonia](https://avaloniaui.net/) 12.1 |
+| **UI-Framework** | [Avalonia](https://avaloniaui.net/) 12.2 |
 | **Zielplattform** | .NET 10, `win-x64`, self-contained |
 | **Installation** | `setup.exe /configure <Konfiguration>` des Office Deployment Tools |
 | **Protokoll** | `%LOCALAPPDATA%\OfficeInstall\Protokoll.txt` — alles aus dem Protokollfenster, dazu abgefangene Fehler mit Aufrufstapel |
