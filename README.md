@@ -623,7 +623,7 @@ sich ineinander umstellen und gelten als passend.
 
 ### Die Option
 
-**Konflikte entfernen** — ein Umschalt-Knopf im Bereich *Paketordner & Modus*,
+**Altes Office entfernen** — ein Umschalt-Knopf im Bereich *Paketordner & Modus*,
 in der Zeile mit **Danach schließen**, **Alte Stände löschen** und den beiden
 Knöpfen zum Deployment Tool. Eingeschaltet ist er blau mit Haken; der Tooltip
 nennt den vollen Namen *Nicht kompatibles Office automatisch entfernen*.
@@ -708,7 +708,7 @@ Datei zu `Protokoll.alt.txt`, und eine neue beginnt).
    (Vorlagen, Deployment Tool), richtet sich der Ordner von selbst ein; danach
    wird er durchsucht.
 3. **64 Bit** oder **32 Bit** wählen und den **Modus** festlegen. Darunter bei
-   Bedarf **Konflikte entfernen**, **Danach schließen** und **Alte Stände
+   Bedarf **Altes Office entfernen**, **Danach schließen** und **Alte Stände
    löschen** ein- oder ausschalten (eingeschaltet: blau mit Haken).
 4. Bei der gewünschten Zeile auf **Installieren** klicken — es geht ohne weitere
    Rückfrage los. Den Fortschritt zeigt das Installationsfenster von Microsoft;

@@ -13,10 +13,10 @@ Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
   keine Schalter oben in der Kopfzeile mehr, und *Alten Stand nach dem Update
   löschen* ist kein Häkchen mehr. Alle drei sind jetzt Umschalt-Knöpfe in
   derselben Optik wie **Deployment Tool prüfen** und **Downloadseite** und
-  stehen mit ihnen in einer Zeile: **Konflikte entfernen**, **Danach
+  stehen mit ihnen in einer Zeile: **Altes Office entfernen**, **Danach
   schließen**, **Alte Stände löschen** – eingeschaltet blau mit Haken, der volle
-  Name steht im Tooltip. Der Stand des Deployment Tools steht dafür rechts in
-  der Überschrift *Paketordner & Modus*. Oben stehen nur noch Titel,
+  Name steht im Tooltip. Der Stand des Deployment Tools steht dafür rechts
+  neben der Modus-Erklärung. Oben stehen nur noch Titel,
   Hell/Dunkel und Sprache. Voreinstellungen unverändert.
 - Avalonia 12.1.6 (bisher 12.1.4).
 - **Gebaut wird immer mit der neuesten LTS-Version von .NET** – nicht mit der

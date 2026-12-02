@@ -417,7 +417,7 @@ public partial class MainWindowViewModel : ObservableObject
         "On (blue): After a successful download, older version folders are removed from Office\\Data. " +
         "v32.cab and v64.cab are kept.\n" +
         "Off: Old builds are kept.");
-    public string OptRemoveIncompatible => Tr("Konflikte entfernen", "Remove conflicts");
+    public string OptRemoveIncompatible => Tr("Altes Office entfernen", "Remove old Office");
     public string OptRemoveIncompatibleHint => Tr(
         "Nicht kompatibles Office automatisch entfernen\n" +
         "Eingeschaltet (blau): Office, das sich mit der gewählten Installation nicht verträgt, wird ohne " +

@@ -45,19 +45,7 @@
                 <!-- Paketordner, Architektur und Modus -->
                 <Border Grid.Row="0" Classes="panel">
                     <StackPanel>
-                        <!-- Ueberschrift links, rechts der Stand des Deployment Tools -
-                             wie "Updates verfuegbar" bei der Produktliste. Er stand
-                             frueher vor den beiden Knoepfen zum Deployment Tool; dort
-                             sitzen jetzt die drei Optionen. -->
-                        <Grid ColumnDefinitions="Auto,*">
-                            <TextBlock Grid.Column="0" Classes="section" Text="{Binding SectionSource}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding OdtStatusText}"
-                                       Foreground="{Binding OdtStatusBrush}"
-                                       ToolTip.Tip="{Binding OdtStatusText}"
-                                       FontSize="10" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       Margin="12,0,2,4"/>
-                        </Grid>
+                        <TextBlock Classes="section" Text="{Binding SectionSource}"/>
 
                         <!-- Ordner + Schaltflächen in einer Zeile -->
                         <Grid ColumnDefinitions="Auto,*,34,Auto,Auto" Margin="0,0,0,5">
@@ -106,11 +94,20 @@
                             </Border>
                         </Grid>
 
-                        <!-- Modus-Erklärung. Darf umbrechen - sie ist der einzige längere
-                             Text hier und würde sonst mitten im Satz abgeschnitten. -->
-                        <TextBlock Text="{Binding ModeHint}" Margin="2,5,0,0"
-                                   FontSize="10" TextWrapping="Wrap" LineHeight="13"
-                                   Foreground="{DynamicResource SubtextBrush}"/>
+                        <!-- Modus-Erklärung links, rechts daneben der Stand des Deployment
+                             Tools. Der stand frueher vor den beiden Knoepfen zum Deployment
+                             Tool; dort sitzen jetzt die drei Optionen. Beide Texte duerfen
+                             umbrechen, statt mitten im Satz abgeschnitten zu werden. -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="2,5,2,0">
+                            <TextBlock Grid.Column="0" Text="{Binding ModeHint}"
+                                       FontSize="10" TextWrapping="Wrap" LineHeight="13"
+                                       VerticalAlignment="Center" Margin="0,0,12,0"
+                                       Foreground="{DynamicResource SubtextBrush}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding OdtStatusText}"
+                                       Foreground="{Binding OdtStatusBrush}"
+                                       FontSize="10" TextWrapping="Wrap" TextAlignment="Right"
+                                       MaxWidth="300" VerticalAlignment="Bottom"/>
+                        </Grid>
 
                         <!-- Beim Herunterladen zeigt der Balken einen echten Anteil,
                              sobald es eine Vergleichsgroesse gibt (ProgressKnown).
