@@ -23,6 +23,9 @@ public partial class MainWindowViewModel : ObservableObject
 {
     private static string VersionString => AppInfo.Version;
 
+    /// <summary>Zum Anzeigen - bei einer Beta mit Zusatz ("1.6.0 Beta 1").</summary>
+    private static string DisplayVersion => AppInfo.DisplayVersion;
+
     private readonly object _logLock = new();
     private readonly StringBuilder _logBuffer = new();
     private bool _logUntouched = true;
@@ -93,7 +96,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         _logBuffer.Append(InitialLogText());
         LogText = _logBuffer.ToString();
-        ActivityLog.Append($"===== OfficeInstall {VersionString} gestartet in {_rootFolder} =====");
+        ActivityLog.Append($"===== OfficeInstall {DisplayVersion} gestartet in {_rootFolder} =====");
 
         // Reste abgestuerzter oder abgewuergter Fenster entfernen. Ein
         // gleichzeitig laufendes zweites Fenster behaelt seinen Ordner.
@@ -380,7 +383,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     // ------------------------------------------------------------ Beschriftungen
 
-    public string WindowTitle    => $"OfficeInstall {VersionString}";
+    public string WindowTitle    => $"OfficeInstall {DisplayVersion}";
     public string AppSubtitle    => _package is { } paket
         ? Tr($"Vorlagen-Stand {paket.Version} vom {paket.Date}", $"Templates edition {paket.Version} from {paket.Date}")
         : Tr("Microsoft Office installieren - online oder aus vorliegenden Dateien",
@@ -965,7 +968,8 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         ProgramUpdateAvailable = manifest.Program.IsUsable
-                                 && UpdateService.IsProgramNewer(VersionString, manifest.Program.Version);
+                                 && UpdateService.IsProgramNewer(VersionString, manifest.Program.Version,
+                                                                 AppInfo.IsPrerelease);
 
         var localConfigs = LocalConfigVersion;
         ConfigsUpdateAvailable = manifest.Configs.IsUsable
@@ -973,8 +977,8 @@ public partial class MainWindowViewModel : ObservableObject
 
         var teile = new List<string>();
         if (ProgramUpdateAvailable)
-            teile.Add(Tr($"Programm {manifest.Program.Version} (hier {VersionString})",
-                         $"program {manifest.Program.Version} (here {VersionString})"));
+            teile.Add(Tr($"Programm {manifest.Program.Version} (hier {DisplayVersion})",
+                         $"program {manifest.Program.Version} (here {DisplayVersion})"));
         if (ConfigsUpdateAvailable)
             teile.Add(Tr($"Konfigurationen {manifest.Configs.Version} (hier {localConfigs ?? "?"})",
                          $"configurations {manifest.Configs.Version} (here {localConfigs ?? "?"})"));
@@ -1013,10 +1017,10 @@ public partial class MainWindowViewModel : ObservableObject
             if (window is not null)
             {
                 var frage = Tr(
-                    $"Version {entry.Version} herunterladen und die laufende Fassung {VersionString} ersetzen?\n\n" +
+                    $"Version {entry.Version} herunterladen und die laufende Fassung {DisplayVersion} ersetzen?\n\n" +
                     $"Datei: {current}\n\n" +
                     "Das Programm wird dabei beendet und danach neu gestartet.",
-                    $"Download version {entry.Version} and replace the running {VersionString}?\n\n" +
+                    $"Download version {entry.Version} and replace the running {DisplayVersion}?\n\n" +
                     $"File: {current}\n\n" +
                     "The program will close and restart afterwards.");
 

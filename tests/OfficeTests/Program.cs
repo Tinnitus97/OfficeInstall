@@ -1212,6 +1212,20 @@ internal static class Program
         Check("neuere Programmversion wird erkannt", UpdateService.IsProgramNewer("1.0.0", "1.0.1"));
         Check("gleiche Version ist kein Update", !UpdateService.IsProgramNewer("1.0.0", "1.0.0"));
         Check("aeltere Version ist kein Update", !UpdateService.IsProgramNewer("1.2.0", "1.0.1"));
+        Check("Beta: die fertige Fassung derselben Nummer ist ein Update",
+            UpdateService.IsProgramNewer("1.6.0", "1.6.0", localIsPrerelease: true));
+        Check("Beta: eine aeltere fertige Fassung ist kein Update",
+            !UpdateService.IsProgramNewer("1.6.0", "1.5.1", localIsPrerelease: true));
+
+        Console.WriteLine("\n== Beta-Kennung ==");
+        Check("Beta-Zusatz wird gelesen, die Commit-Kennung nicht",
+            AppInfo.PrereleaseOf("1.6.0-beta.1+0123abcd") == "beta.1");
+        Check("fertige Fassung hat keinen Zusatz",
+            AppInfo.PrereleaseOf("1.6.0+0123abcd") is null && AppInfo.PrereleaseOf("1.6.0") is null
+            && AppInfo.PrereleaseOf(null) is null && AppInfo.PrereleaseOf("1.6.0-") is null);
+        Check("Anzeige einer Beta", AppInfo.Describe("1.6.0", "beta.1") == "1.6.0 Beta 1",
+            AppInfo.Describe("1.6.0", "beta.1"));
+        Check("Anzeige einer fertigen Fassung", AppInfo.Describe("1.6.0", null) == "1.6.0");
         Check("unlesbare Version ist kein Update", !UpdateService.IsProgramNewer("1.0.0", "keine Ahnung"));
 
         Check("hoeherer Paketstand wird erkannt", UpdateService.IsConfigsNewer("69", "70"));

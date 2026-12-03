@@ -46,6 +46,11 @@ nichts überschreiben, und beim nächsten Start gilt wieder die Vorlage.
 - **„Paketstand“ heißt jetzt „Vorlagen-Stand“.** Die Zahl in der Kopfzeile
   wurde für die Office-Version gehalten; sie ist aber nur die Ausgabe der
   XML-Vorlagen aus `Versionscheck\Version.txt`. Ein Tooltip erklärt das.
+- **Betas.** Der Veröffentlichungs-Workflow nimmt jetzt auch Nummern wie
+  `1.6.0-beta.1` an. Daraus wird eine Vorabveröffentlichung („Pre-release“),
+  `update.json` bleibt unangetastet – niemandem wird eine Beta als Update
+  angeboten. Das Programm zeigt im Titel „1.6.0 Beta 1“ und bietet später die
+  fertige 1.6.0 als Update an.
 
 ## [1.5.1] – 2026-12-02
 

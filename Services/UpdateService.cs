@@ -177,11 +177,15 @@ public static class UpdateService
 
     // ------------------------------------------------------------ Vergleichen
 
-    /// <summary>true, wenn die angebotene Programmversion hoeher ist als die eigene.</summary>
-    public static bool IsProgramNewer(string? local, string? online)
+    /// <summary>
+    /// true, wenn die angebotene Programmversion hoeher ist als die eigene.
+    /// Laeuft eine Beta (<paramref name="localIsPrerelease"/>), zaehlt auch die
+    /// fertige Fassung mit derselben Nummer: 1.6.0 ersetzt 1.6.0 Beta 1.
+    /// </summary>
+    public static bool IsProgramNewer(string? local, string? online, bool localIsPrerelease = false)
         => Version.TryParse(local, out var here)
            && Version.TryParse(online, out var there)
-           && there > here;
+           && (there > here || (localIsPrerelease && there == here));
 
     /// <summary>
     /// true, wenn der angebotene Paketstand hoeher ist. Die Staende sind
