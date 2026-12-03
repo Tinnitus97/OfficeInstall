@@ -165,6 +165,10 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
+          # Fehlt das Etikett noch (Knopfdruck-Weg), kommt es an den gebauten
+          # Stand - ohne diese Angabe legt die Aktion es auf main an, auch
+          # wenn von einem anderen Zweig gebaut wurde (so bei 1.6.0-beta.1).
+          target_commitish: ${{ github.sha }}
           name: ${{ steps.version.outputs.title }}
           files: |
             publish/OfficeInstall.exe
