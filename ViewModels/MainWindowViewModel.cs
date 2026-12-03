@@ -89,6 +89,8 @@ public partial class MainWindowViewModel : ObservableObject
         // Standard: die Architektur des laufenden Windows.
         _isX64 = Environment.Is64BitOperatingSystem;
 
+        InitChoices();
+
         _logBuffer.Append(InitialLogText());
         LogText = _logBuffer.ToString();
         ActivityLog.Append($"===== OfficeInstall {VersionString} gestartet in {_rootFolder} =====");
@@ -358,6 +360,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         OnPropertyChanged(string.Empty);
         UpdateWarning();   // der Hinweis ueber der Liste ist ein gespeicherter Text
+        RefreshChoiceTexts();
         foreach (var entry in Entries) entry.RefreshTexts();
         foreach (var entry in LegacyEntries) entry.RefreshTexts();
 
@@ -379,9 +382,22 @@ public partial class MainWindowViewModel : ObservableObject
 
     public string WindowTitle    => $"OfficeInstall {VersionString}";
     public string AppSubtitle    => _package is { } paket
-        ? Tr($"Paketstand {paket.Version} vom {paket.Date}", $"Package build {paket.Version} from {paket.Date}")
+        ? Tr($"Vorlagen-Stand {paket.Version} vom {paket.Date}", $"Templates edition {paket.Version} from {paket.Date}")
         : Tr("Microsoft Office installieren - online oder aus vorliegenden Dateien",
              "Install Microsoft Office - online or from local files");
+
+    /// <summary>
+    /// Frueher hiess es "Paketstand" - und wurde fuer die Office-Version
+    /// gehalten. Gemeint ist nur die Ausgabe der XML-Vorlagen.
+    /// </summary>
+    public string? AppSubtitleTip => _package is not null
+        ? Tr("Ausgabe der XML-Vorlagen (Versionscheck\\Version.txt) - nicht die Office-Version.\n" +
+             "Sie steigt, wenn neue Vorlagen über \"Konfigurationen einspielen\" kommen. " +
+             "Welche Office-Version installiert wird, steht bei jedem Eintrag in der Liste.",
+             "Edition of the XML templates (Versionscheck\\Version.txt) - not the Office version.\n" +
+             "It goes up when new templates arrive via \"Apply configurations\". " +
+             "Which Office version gets installed is shown for each entry in the list.")
+        : null;
 
     public string SectionSource  => Tr("Paketordner & Modus", "Package folder & mode");
     public string SectionProducts=> Tr("Verfügbare Installationen", "Available installations");
@@ -524,6 +540,9 @@ public partial class MainWindowViewModel : ObservableObject
 
             _package = OfficeCatalog.ReadPackageVersion(root);
             OnPropertyChanged(nameof(AppSubtitle));
+            OnPropertyChanged(nameof(AppSubtitleTip));
+            if (_catalog.Entries.Count > 0)
+                ApplyTemplateLanguages(_catalog.Entries.Select(e => e.Configuration.Language));
 
             if (_catalog.Entries.Count == 0)
             {
@@ -913,7 +932,7 @@ public partial class MainWindowViewModel : ObservableObject
     public string BtnUpdateConfigs => Tr("Konfigurationen einspielen", "Apply configurations");
     public string BtnUpdateNotes   => Tr("Was ist neu?", "What's new?");
 
-    /// <summary>Paketstand aus Versionscheck\Version.txt, oder null.</summary>
+    /// <summary>Vorlagen-Stand aus Versionscheck\Version.txt, oder null.</summary>
     private string? LocalConfigVersion => OfficeCatalog.ReadPackageVersion(RootFolder)?.Version;
 
     /// <summary>
@@ -1619,7 +1638,32 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
+            // Programm- und Sprachauswahl einmal lesen - sie gilt fuer den
+            // ganzen Durchlauf, auch wenn sie waehrenddessen geaendert wird.
+            var customization = BuildCustomization();
+
             var mode = InstallRunner.ResolveMode(SelectedMode, entry.Entry.Offline);
+
+            // --- Gewaehlte Sprachen fehlen im Offline-Bestand ---
+            // Automatik installiert dann online (wie InstallRunner.Prepare) -
+            // die Frage nach veralteten Offline-Dateien weiter unten passt
+            // dann nicht. Ausdruecklich offline geht es gar nicht.
+            var missingLanguages = mode == InstallMode.Offline
+                ? InstallRunner.LanguagesMissingOffline(entry.Entry, customization)
+                : Array.Empty<string>();
+            if (missingLanguages.Count > 0)
+            {
+                if (SelectedMode == InstallMode.Offline)
+                {
+                    var message = InstallRunner.MissingLanguagesMessage(entry.Entry, missingLanguages);
+                    Log(Tr($"[FEHLER] Offline fehlen die Sprachdateien für {string.Join(", ", missingLanguages)}.",
+                           $"[ERROR] The offline files lack the languages {string.Join(", ", missingLanguages)}."));
+                    if (window is not null)
+                        await MessageBox.ShowInfo(window, Tr("Sprachen fehlen offline", "Languages missing offline"), message);
+                    return;
+                }
+                mode = InstallMode.Online;
+            }
 
             // --- Offline gewuenscht, aber nichts da ---
             if (mode == InstallMode.Offline && !entry.Entry.Offline.Available)
@@ -1725,7 +1769,8 @@ public partial class MainWindowViewModel : ObservableObject
             InstallPlan plan;
             try
             {
-                plan = await Task.Run(() => InstallRunner.Prepare(entry.Entry, SelectedMode, removeMsi: removeMsi));
+                plan = await Task.Run(() => InstallRunner.Prepare(entry.Entry, SelectedMode, removeMsi: removeMsi,
+                                                                  customization: customization));
             }
             catch (Exception ex)
             {
@@ -1741,6 +1786,15 @@ public partial class MainWindowViewModel : ObservableObject
                 : Tr("Online vom Microsoft-CDN", "online from the Microsoft CDN");
 
             Log(Tr($"Modus: {source}", $"Mode: {source}"));
+            LogCustomization(plan.Customization);
+
+            if (plan.LanguagesMissingOffline.Count > 0)
+                Log(Tr($"[!] Im Offline-Bestand fehlen die Sprachdateien für " +
+                       $"{string.Join(", ", plan.LanguagesMissingOffline)} - deshalb online. " +
+                       "\"Offline erneuern\" lädt sie in den Bestand nach.",
+                       $"[!] The offline files lack the language files for " +
+                       $"{string.Join(", ", plan.LanguagesMissingOffline)} - installing online instead. " +
+                       "\"Refresh offline\" adds them to the offline files."));
 
             // Ein Kanal, der nicht zum Ordner passt, ist der haeufigste Grund
             // fuer "This product can't be installed on the selected update
@@ -1954,6 +2008,10 @@ public partial class MainWindowViewModel : ObservableObject
                 ? Tr("Es wird der aktuell angebotene Stand geladen.", "The currently offered build will be downloaded.")
                 : Tr($"Geladen wird Version {entry.OnlineVersion}.", $"Version {entry.OnlineVersion} will be downloaded.");
 
+            // Gewaehlte Sprachen und Korrekturhilfen kommen mit in den Bestand.
+            var languages = BuildDownloadLanguages();
+            ziel += LanguagesForDownloadText(languages);
+
             if (window is not null)
             {
                 var confirm = await MessageBox.ShowYesNo(window, titel,
@@ -1977,8 +2035,9 @@ public partial class MainWindowViewModel : ObservableObject
                 }
             }
 
-            var plan = await Task.Run(() => InstallRunner.PrepareDownload(entry.Entry));
+            var plan = await Task.Run(() => InstallRunner.PrepareDownload(entry.Entry, languages: languages));
             Log(Tr($"Lade Offline-Dateien nach {plan.SourcePath}", $"Downloading offline files to {plan.SourcePath}"));
+            LogCustomization(plan.Customization, includeApps: false);
             Log(Tr($"Aufruf: {plan.CommandLine}", $"Command: {plan.CommandLine}"));
 
             IsBusy = true;
@@ -1997,7 +2056,7 @@ public partial class MainWindowViewModel : ObservableObject
             // deshalb wird der Bestand nachgeprueft, bevor aufgeraeumt wird.
             var unvollstaendig = process.ExitCode == 0
                 ? OfflineSource.VerifyDownload(entry.Entry.Configuration.BaseFolder,
-                                               entry.Entry.ClientEdition, entry.OnlineVersion)
+                                               entry.Entry.ClientEdition, entry.OnlineVersion, languages)
                 : null;
 
             if (process.ExitCode == 0 && unvollstaendig is null)
@@ -2140,6 +2199,9 @@ public partial class MainWindowViewModel : ObservableObject
 
         var zuAktualisieren = groups.Where(g => g.HasOffline).ToList();
         var neuZuLaden = groups.Where(g => !g.HasOffline).ToList();
+
+        // Gewaehlte Sprachen und Korrekturhilfen kommen mit in den Bestand.
+        var languages = BuildDownloadLanguages();
         var veraltet = zuAktualisieren.Count(g => g.Online is not null && g.Local is not null && g.Online > g.Local);
 
         if (window is not null)
@@ -2178,12 +2240,12 @@ public partial class MainWindowViewModel : ObservableObject
                 Tr($"{Basen(groups.Count)}, je ein Durchlauf:\n\n{uebersicht}\n" +
                    (veraltet == 1 ? "\nBei einer Basis ist online ein neuerer Stand bekannt.\n"
                     : veraltet > 1 ? $"\nBei {veraltet} Basen ist online ein neuerer Stand bekannt.\n" : "") +
-                   warnung + aufraeumen +
+                   warnung + aufraeumen + LanguagesForDownloadText(languages) +
                    "\n\nEs wird nur geladen, was fehlt. Abbrechen ist jederzeit möglich.\n\nJetzt starten?",
                    $"{Basen(groups.Count)}, one run each:\n\n{uebersicht}\n" +
                    (veraltet == 1 ? "\nA newer build is known online for one base.\n"
                     : veraltet > 1 ? $"\nA newer build is known online for {veraltet} bases.\n" : "") +
-                   warnung + aufraeumen +
+                   warnung + aufraeumen + LanguagesForDownloadText(languages) +
                    "\n\nOnly missing files are downloaded. You can cancel at any point.\n\nStart now?"));
 
             if (!confirm)
@@ -2225,7 +2287,8 @@ public partial class MainWindowViewModel : ObservableObject
 
                 try
                 {
-                    var plan = await Task.Run(() => InstallRunner.PrepareBaseDownload(group.Entries), cts.Token);
+                    var plan = await Task.Run(() => InstallRunner.PrepareBaseDownload(group.Entries, languages: languages),
+                                              cts.Token);
 
                     var beobachtung = await PlanProgress(plan.SourcePath, group.Online);
                     using var process = await StartDownloadAsync(
@@ -2251,7 +2314,7 @@ public partial class MainWindowViewModel : ObservableObject
 
                     var basis = group.Entries[0];
                     var unvollstaendig = OfflineSource.VerifyDownload(
-                        basis.Configuration.BaseFolder, basis.ClientEdition, group.Online);
+                        basis.Configuration.BaseFolder, basis.ClientEdition, group.Online, languages);
                     if (unvollstaendig is not null)
                     {
                         fehler++;

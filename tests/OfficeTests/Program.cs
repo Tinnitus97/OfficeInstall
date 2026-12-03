@@ -545,6 +545,214 @@ internal static class Program
         catch (InvalidOperationException) { leerAbgelehnt = true; }
         Check("leere Basis wird abgelehnt", leerAbgelehnt);
 
+        Console.WriteLine("\n== Programmauswahl (ExcludeApp) ==");
+        XDocument Muster() => XDocument.Parse("""
+            <Configuration>
+              <Add OfficeClientEdition="64" Channel="Current">
+                <Product ID="O365BusinessRetail">
+                  <Language ID="de-de" />
+                  <ExcludeApp ID="Groove" />
+                  <ExcludeApp ID="Lync" />
+                </Product>
+                <Product ID="LanguagePack">
+                  <Language ID="fr-fr" />
+                </Product>
+              </Add>
+              <RemoveMSI />
+            </Configuration>
+            """);
+        IEnumerable<string> Ausgeschlossen(XDocument d, string produkt)
+            => d.Descendants().Where(e => e.Name.LocalName == "Product" && (string?)e.Attribute("ID") == produkt)
+                .SelectMany(p => p.Elements().Where(e => e.Name.LocalName == "ExcludeApp"))
+                .Select(e => (string)e.Attribute("ID")!);
+        IEnumerable<string> Sprachen(XDocument d, string produkt)
+            => d.Descendants().Where(e => e.Name.LocalName == "Product" && (string?)e.Attribute("ID") == produkt)
+                .SelectMany(p => p.Elements().Where(e => e.Name.LocalName == "Language"))
+                .Select(e => (string)e.Attribute("ID")!);
+
+        var ohneAenderung = Muster();
+        OfficeConfiguration.ApplyCustomization(ohneAenderung, null);
+        OfficeConfiguration.ApplyCustomization(ohneAenderung, new InstallCustomization());
+        Check("ohne Auswahl bleibt die Kopie wie die Vorlage",
+            ohneAenderung.ToString() == Muster().ToString());
+
+        var weglassen = Muster();
+        OfficeConfiguration.ApplyExcludedApps(weglassen, new[] { "Access", "lync", " Outlook ", "Access", "" });
+        var weg = Ausgeschlossen(weglassen, "O365BusinessRetail").ToList();
+        Check("abgewaehlte Programme werden ergaenzt",
+            weg.Contains("Access") && weg.Contains("Outlook"), string.Join(",", weg));
+        Check("was die Vorlage schon weglaesst, bleibt - ohne Doppel",
+            weg.Count(w => w.Equals("Lync", StringComparison.OrdinalIgnoreCase)) == 1 && weg.Contains("Groove")
+            && weg.Count == 4, string.Join(",", weg));
+        Check("Sprachpakete bekommen kein ExcludeApp",
+            !Ausgeschlossen(weglassen, "LanguagePack").Any());
+
+        Check("Programmliste: Kennungen eindeutig",
+            OfficeApps.All.Select(a => a.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == OfficeApps.All.Count);
+        Check("Programmliste: Skype for Business fehlt bewusst (lassen die Vorlagen weg)",
+            OfficeApps.Find("Lync") is null && OfficeApps.Find("word")?.Id == "Word");
+        Check("Word, Excel, PowerPoint stehen in der Liste",
+            OfficeApps.Essentials.All(id => OfficeApps.Find(id) is not null));
+
+        Console.WriteLine("\n== Sprachen und Korrekturhilfen ==");
+        Check("Sprachliste: Kulturen und LCIDs eindeutig",
+            OfficeLanguages.All.Select(l => l.Culture).Distinct().Count() == OfficeLanguages.All.Count
+            && OfficeLanguages.All.Select(l => l.Lcid).Distinct().Count() == OfficeLanguages.All.Count);
+        Check("Deutsch hat die LCID 1031", OfficeLanguages.Find("DE-de")?.Lcid == 1031);
+
+        var sprachDoc = Muster();
+        OfficeConfiguration.ApplyLanguages(sprachDoc, new[] { "en-us", "de-de" }, null);
+        var gesetzt = Sprachen(sprachDoc, "O365BusinessRetail").ToList();
+        Check("Sprachen werden ersetzt, die erste ist die Hauptsprache",
+            gesetzt.SequenceEqual(new[] { "en-us", "de-de" }), string.Join(",", gesetzt));
+        Check("Sprachen stehen vor den ExcludeApp-Eintraegen",
+            sprachDoc.Descendants().First(e => (string?)e.Attribute("ID") == "O365BusinessRetail")
+                .Elements().First().Name.LocalName == "Language");
+        Check("ein vorhandenes Sprachpaket bleibt, wie es ist",
+            Sprachen(sprachDoc, "LanguagePack").SequenceEqual(new[] { "fr-fr" }));
+        Check("ohne Korrekturhilfen kein ProofingTools",
+            !sprachDoc.Descendants().Any(e => (string?)e.Attribute("ID") == "ProofingTools"));
+
+        var korrektur = Muster();
+        OfficeConfiguration.ApplyLanguages(korrektur, null, new[] { "fr-fr", "de-de", "it-it", "fr-fr" });
+        var pruefSprachen = Sprachen(korrektur, OfficeConfiguration.ProofingToolsId).ToList();
+        Check("Korrekturhilfen kommen als eigenes Produkt ProofingTools",
+            pruefSprachen.SequenceEqual(new[] { "fr-fr", "it-it" }), string.Join(",", pruefSprachen));
+        Check("ohne eigene Sprachen bleibt die der Vorlage",
+            Sprachen(korrektur, "O365BusinessRetail").SequenceEqual(new[] { "de-de" }));
+
+        var nurDoppelt = Muster();
+        OfficeConfiguration.ApplyLanguages(nurDoppelt, new[] { "fr-fr" }, new[] { "fr-fr" });
+        Check("Korrekturhilfen einer ganz installierten Sprache entfallen",
+            !nurDoppelt.Descendants().Any(e => (string?)e.Attribute("ID") == "ProofingTools"));
+
+        var allesZusammen = new InstallCustomization(new[] { "Teams" }, new[] { "de-de" }, new[] { "en-us" });
+        Check("Auswahl erkennt, was sich aendert",
+            allesZusammen.HasExcludedApps && allesZusammen.ChangesLanguages && !allesZusammen.IsEmpty
+            && new InstallCustomization(Array.Empty<string>()).IsEmpty);
+        Check("fuer das Laden zaehlen nur die Sprachen",
+            allesZusammen.LanguagesOnly() is { ExcludedApps: null, Languages.Count: 1 }
+            && new InstallCustomization(new[] { "Teams" }).LanguagesOnly() is null);
+        Check("benoetigte Sprachen: Office-Sprachen und Korrekturhilfen",
+            allesZusammen.RequiredCultures.SequenceEqual(new[] { "de-de", "en-us" }));
+        Check("Sprachen der Vorlage lassen sich lesen",
+            OfficeConfiguration.ReadLanguages(vl2021.Configuration.FilePath).SequenceEqual(new[] { "de-de" }));
+        Check("unlesbare Datei ergibt keine Sprachen",
+            OfficeConfiguration.ReadLanguages(Path.Combine(root, "gibt-es-nicht.xml")).Count == 0);
+
+        Console.WriteLine("\n== Auswahl in der Installationskopie ==");
+        var auswahl = new InstallCustomization(new[] { "Access", "Publisher" }, new[] { "en-us", "de-de" }, new[] { "fr-fr" });
+        var angepasstOnline = InstallRunner.Prepare(vl2021, InstallMode.Online, temp, customization: auswahl);
+        var angepasstXml = XDocument.Load(angepasstOnline.ConfigurationFile);
+        Check("Online-Kopie enthaelt die abgewaehlten Programme",
+            Ausgeschlossen(angepasstXml, "Standard2021Volume").SequenceEqual(new[] { "Access", "Publisher" }));
+        Check("Online-Kopie enthaelt die Sprachen",
+            Sprachen(angepasstXml, "Standard2021Volume").SequenceEqual(new[] { "en-us", "de-de" }));
+        Check("Online-Kopie enthaelt die Korrekturhilfen",
+            Sprachen(angepasstXml, "ProofingTools").SequenceEqual(new[] { "fr-fr" }));
+        Check("RemoveMSI der Vorlage bleibt dabei erhalten", TestXml.HasRemoveMsi(angepasstOnline.ConfigurationFile));
+        Check("die Auswahl steht im Plan (fuers Protokoll)", angepasstOnline.Customization == auswahl);
+        Check("die Vorlage selbst bleibt unveraendert",
+            !File.ReadAllText(vl2021.Configuration.FilePath).Contains("ExcludeApp", StringComparison.Ordinal));
+
+        var nurProgramme = InstallRunner.Prepare(vl2021, InstallMode.Automatic, temp,
+            customization: new InstallCustomization(new[] { "Teams" }));
+        Check("nur Programme abgewaehlt: Automatik bleibt offline",
+            nurProgramme.EffectiveMode == InstallMode.Offline && nurProgramme.LanguagesMissingOffline.Count == 0);
+        Check("auch offline steht die Auswahl in der Kopie",
+            Ausgeschlossen(XDocument.Load(nurProgramme.ConfigurationFile), "Standard2021Volume").SequenceEqual(new[] { "Teams" }));
+        Check("leere Auswahl gilt als keine",
+            InstallRunner.Prepare(vl2021, InstallMode.Automatic, temp, customization: new InstallCustomization()).Customization is null);
+
+        // Im Bestand von vl2021 liegt nur i640.cab - keine Sprachdateien.
+        var fehlendeSprache = InstallRunner.Prepare(vl2021, InstallMode.Automatic, temp, customization: auswahl);
+        Check("fehlen Sprachen offline, installiert Automatik online",
+            fehlendeSprache.EffectiveMode == InstallMode.Online && fehlendeSprache.SourcePath is null);
+        Check("und nennt die fehlenden Sprachen",
+            fehlendeSprache.LanguagesMissingOffline.SequenceEqual(new[] { "en-us", "de-de", "fr-fr" }),
+            string.Join(",", fehlendeSprache.LanguagesMissingOffline));
+
+        Check("ohne Sprachauswahl fehlt offline nichts",
+            InstallRunner.LanguagesMissingOffline(vl2021, null).Count == 0
+            && InstallRunner.LanguagesMissingOffline(vl2021, new InstallCustomization(new[] { "Teams" })).Count == 0);
+        Check("ohne Offline-Bestand wird nicht nach Sprachen gefragt",
+            InstallRunner.LanguagesMissingOffline(student, auswahl).Count == 0);
+        Check("mit Sprachauswahl werden die fehlenden genannt",
+            InstallRunner.LanguagesMissingOffline(vl2021, auswahl).Count == 3);
+
+        string? offlineSprachFehler = null;
+        try { InstallRunner.Prepare(vl2021, InstallMode.Offline, temp, customization: auswahl); }
+        catch (InvalidOperationException ex) { offlineSprachFehler = ex.Message; }
+        Check("ausdruecklich offline gibt es eine klare Meldung",
+            offlineSprachFehler?.Contains("en-us") == true && offlineSprachFehler.Contains("fr-fr"), offlineSprachFehler);
+
+        // Ein Bestand MIT Sprachdateien
+        var sprachBasis = Path.Combine(root, "sprachen", "x64", "PerpetualVL2021");
+        var sprachConfig = Path.Combine(sprachBasis, "configuration_Standard_2021.xml");
+        WriteConfig(sprachConfig, "Standard2021Volume", 64, "PerpetualVL2021");
+        Touch(Path.Combine(sprachBasis, "setup.exe"));
+        var sprachStand = Path.Combine(sprachBasis, "Office", "Data", "16.0.17928.20216");
+        Touch(Path.Combine(sprachStand, "i640.cab"), new string('x', 512));
+        Touch(Path.Combine(sprachStand, "i641031.cab"));                   // de-de
+        Touch(Path.Combine(sprachStand, "stream.x64.en-us.dat"));          // en-us
+        Touch(Path.Combine(sprachStand, "stream.x64.fr-fr.proof.dat"));    // nur Korrekturhilfen fr-fr
+        Touch(Path.Combine(sprachBasis, "Office", "Data", "v64.cab"));
+        var sprachEintrag = new CatalogEntry
+        {
+            Configuration = OfficeConfiguration.Load(sprachConfig),
+            Channel = vl2021.Channel,
+            Offline = OfflineSource.Detect(sprachBasis, 64),
+            SetupExecutable = Path.Combine(sprachBasis, "setup.exe"),
+            ClientEdition = 64
+        };
+        var sprachVersion = new Version("16.0.17928.20216");
+
+        Check("Sprache per LCID-Datei wird erkannt",
+            OfflineSource.MissingLanguages(sprachBasis, sprachVersion, new[] { "de-de" }).Count == 0);
+        Check("Sprache per stream-Datei wird erkannt",
+            OfflineSource.MissingLanguages(sprachBasis, sprachVersion, new[] { "EN-US" }).Count == 0);
+        Check("nur Korrekturhilfen genuegen nicht fuer eine ganze Sprache",
+            OfflineSource.MissingLanguages(sprachBasis, sprachVersion, new[] { "fr-fr" }).SequenceEqual(new[] { "fr-fr" }));
+        Check("fuer Korrekturhilfen genuegen sie",
+            OfflineSource.MissingLanguages(sprachBasis, sprachVersion, Array.Empty<string>(), new[] { "fr-fr" }).Count == 0);
+        Check("fehlende Sprache wird genannt",
+            OfflineSource.MissingLanguages(sprachBasis, sprachVersion, new[] { "de-de", "it-it" }, new[] { "es-es" })
+                .SequenceEqual(new[] { "it-it", "es-es" }));
+        Check("ohne Versionsordner fehlt alles",
+            OfflineSource.MissingLanguages(sprachBasis, new Version("16.0.1.1"), new[] { "de-de" }).Count == 1
+            && OfflineSource.MissingLanguages(sprachBasis, null, new[] { "de-de" }).Count == 1);
+
+        var sprachOffline = InstallRunner.Prepare(sprachEintrag, InstallMode.Automatic, temp,
+            customization: new InstallCustomization(null, new[] { "de-de", "en-us" }, new[] { "fr-fr" }));
+        Check("liegen alle Sprachen vor, bleibt Automatik offline",
+            sprachOffline.EffectiveMode == InstallMode.Offline && sprachOffline.LanguagesMissingOffline.Count == 0,
+            string.Join(",", sprachOffline.LanguagesMissingOffline));
+
+        Console.WriteLine("\n== Sprachen beim Herunterladen ==");
+        var sprachDownload = InstallRunner.PrepareDownload(vl2021, temp, auswahl);
+        var sprachDownloadXml = XDocument.Load(sprachDownload.ConfigurationFile);
+        Check("Download laedt die gewaehlten Sprachen",
+            Sprachen(sprachDownloadXml, "Standard2021Volume").SequenceEqual(new[] { "en-us", "de-de" })
+            && Sprachen(sprachDownloadXml, "ProofingTools").SequenceEqual(new[] { "fr-fr" }));
+        Check("Download bekommt keine Programmauswahl",
+            !Ausgeschlossen(sprachDownloadXml, "Standard2021Volume").Any() && sprachDownload.Customization?.ExcludedApps is null);
+
+        var sprachBasisPlan = InstallRunner.PrepareBaseDownload(currentEntries, temp, auswahl);
+        var sprachBasisXml = XDocument.Load(sprachBasisPlan.ConfigurationFile);
+        Check("gemeinsamer Download: jedes Produkt bekommt die Sprachen",
+            currentEntries.All(e => Sprachen(sprachBasisXml, e.Configuration.ProductId!).SequenceEqual(new[] { "en-us", "de-de" })));
+        Check("gemeinsamer Download: Korrekturhilfen einmal dabei",
+            Sprachen(sprachBasisXml, "ProofingTools").SequenceEqual(new[] { "fr-fr" }));
+        Check("gemeinsamer Download zaehlt nur Office-Produkte",
+            sprachBasisPlan.ProductCount == currentEntries.Count, sprachBasisPlan.ProductCount.ToString());
+
+        Check("Nachpruefung meldet fehlende Sprachen",
+            OfflineSource.VerifyDownload(sprachBasis, 64, null, new InstallCustomization(null, new[] { "it-it" }))
+                ?.Contains("it-it") == true);
+        Check("Nachpruefung mit vorhandenen Sprachen ist zufrieden",
+            OfflineSource.VerifyDownload(sprachBasis, 64, null,
+                new InstallCustomization(null, new[] { "de-de", "en-us" }, new[] { "fr-fr" })) is null);
+
         Console.WriteLine("\n== Alten Stand entfernen ==");
         var aufraeumBasis = Path.Combine(root, "aufraeumen");
         var aufraeumData = Path.Combine(aufraeumBasis, "Office", "Data");

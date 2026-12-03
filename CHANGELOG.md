@@ -2,7 +2,52 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
-## [1.5.1] – 2026-11-10
+## [1.6.0] – 2026-12-03
+
+Wünsche aus dem Forum: Programme und Sprachen wählen, ohne XML-Dateien zu
+kopieren, und eine verständlichere Kopfzeile.
+
+### Neu
+
+- **Programme wählen.** Neben der Suche sitzt **Programme: alle**. Ein Klick
+  öffnet die Auswahl Word, Excel, PowerPoint, Outlook (klassisch), Outlook
+  (neu), OneNote, Access, Publisher, Teams und OneDrive, dazu die Schnellwahl
+  **Nur Word, Excel, PowerPoint** und **Alle**. Abgewählte Programme werden als
+  `<ExcludeApp>` in die Kopie der Vorlage geschrieben – zusätzlich zu dem, was
+  die Vorlage ohnehin weglässt (Skype for Business bleibt also weg).
+  Mindestens ein Programm bleibt gewählt.
+- **Sprachen und Korrekturhilfen wählen.** **Sprache: Deutsch** öffnet die
+  Auswahl der Office-Sprachen (ganze Oberfläche) und, getrennt davon, *nur
+  Korrekturhilfen* (Rechtschreibung, Grammatik, Silbentrennung) – zur Wahl
+  stehen 13 Sprachen. Die zuerst gewählte Office-Sprache ist die Hauptsprache.
+  Korrekturhilfen kommen als eigenes Produkt `ProofingTools` in die Kopie; für
+  eine ganz gewählte Sprache sind sie ausgegraut, weil sie dort schon dabei
+  sind. **Wie Vorlage** stellt alles zurück.
+- **Gewählte Sprachen werden mit heruntergeladen** – bei **Offline laden /
+  erneuern** am Eintrag ebenso wie bei **Alle Offline-Bestände …**. Die
+  Sprachen der Vorlagen kommen dabei immer mit, damit der Bestand für normale
+  Installationen brauchbar bleibt. Die Rückfrage nennt die Sprachen, und die
+  Nachprüfung nach dem Download meldet, wenn Sprachdateien fehlen.
+- **Fehlen gewählte Sprachen im Offline-Bestand**, installiert *Automatisch*
+  online und sagt im Protokoll, warum. Im Modus *Offline* gibt es vor dem Start
+  eine klare Meldung statt eines Abbruchs mitten im Fenster von Microsoft (die
+  Vorlagen setzen `AllowCdnFallback="FALSE"`). Erkannt wird das an den
+  Sprachdateien im Versionsordner (`stream.x64.de-de.dat`, `i641031.cab`).
+- Beide Knöpfe werden blau umrandet, sobald die Auswahl von der Vorlage
+  abweicht; das Protokoll nennt bei jeder Installation die weggelassenen
+  Programme, die Sprachen und die Korrekturhilfen.
+
+Beides gilt nur für Installationen aus dem geöffneten Fenster. Die
+XML-Dateien im Paket werden nie verändert – ein Vorlagen-Update kann also
+nichts überschreiben, und beim nächsten Start gilt wieder die Vorlage.
+
+### Geändert
+
+- **„Paketstand“ heißt jetzt „Vorlagen-Stand“.** Die Zahl in der Kopfzeile
+  wurde für die Office-Version gehalten; sie ist aber nur die Ausgabe der
+  XML-Vorlagen aus `Versionscheck\Version.txt`. Ein Tooltip erklärt das.
+
+## [1.5.1] – 2026-12-02
 
 Ergebnis eines zweiten Funktionstests und Audits von 1.5.0.
 

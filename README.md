@@ -4,7 +4,7 @@
 
 **Microsoft Office installieren — online oder aus vorliegenden Offline-Dateien, mit Warnung bei veraltetem Stand.**
 
-![Version](https://img.shields.io/badge/Version-1.5.1-blue)
+![Version](https://img.shields.io/badge/Version-1.6.0-blue)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 
@@ -25,6 +25,18 @@ und die *Inventarisierung*.
 ![Hauptfenster in heller Darstellung](docs/bilder/hauptfenster-hell.png)
 
 </details>
+
+### Neu in 1.6.0
+
+- **Programme wählen:** **Programme: alle** neben der Suche — z. B. **Nur Word,
+  Excel, PowerPoint** mit einem Klick, ohne XML-Dateien zu kopieren.
+- **Sprachen und Korrekturhilfen wählen:** **Sprache: Deutsch** daneben —
+  weitere Office-Sprachen oder nur die Rechtschreibprüfung einer Sprache. Wird
+  beim Offline-Laden mitgeladen.
+- **„Vorlagen-Stand“ statt „Paketstand“** in der Kopfzeile — es ist die Ausgabe
+  der XML-Vorlagen, nicht die Office-Version.
+
+Mehr dazu unter [Programme und Sprachen wählen](#programme-und-sprachen-wählen).
 
 ### Neu in 1.5.1
 
@@ -196,7 +208,7 @@ nichts weiter besorgen. Beim ersten Start richtet sich das Programm selbst ein:
 
 | | Was | Woher |
 | --- | --- | --- |
-| **1** | Konfigurationsvorlagen (`x32\`, `x64\`, Paketstand) | **in der EXE eingebaut** — wird sofort ausgepackt, ohne Internet |
+| **1** | Konfigurationsvorlagen (`x32\`, `x64\`, Vorlagen-Stand) | **in der EXE eingebaut** — wird sofort ausgepackt, ohne Internet |
 | **2** | Office Deployment Tool (`setup.exe`) | direkt vom Microsoft Download Center |
 | **3** | Offline-Bestand *(kann warten)* | mehrere Gigabyte, nur für Installationen ohne Internet — nie automatisch |
 
@@ -213,13 +225,13 @@ mit **Tool laden** nachholen, sobald wieder Verbindung besteht.
 
 Beim Bauen wandert der Inhalt von `package\` aus dem Repository in die EXE —
 alle XML-Dateien unter `x32\` und `x64\` sowie `package\Versionscheck\Version.txt`
-mit dem Paketstand. Ausgepackt wird über denselben abgesicherten Weg wie beim
+mit dem Vorlagen-Stand. Ausgepackt wird über denselben abgesicherten Weg wie beim
 Einspielen von `configs.zip`: nur XML-Dateien unter `x32\`/`x64\` und die
 Versionsdatei, nichts außerhalb des Paketordners, der Offline-Bestand bleibt
 unberührt.
 
 Neuere Vorlagen kommen weiterhin über die Veröffentlichung der Konfigurationen:
-Das Programm vergleicht den Paketstand und bietet sie oben im Fenster an. Beim
+Das Programm vergleicht den Vorlagen-Stand und bietet sie oben im Fenster an. Beim
 Veröffentlichen neuer Konfigurationen zieht der Workflow `Version.txt` in
 `package\` mit, damit die nächste EXE den richtigen Stand eingebaut hat.
 
@@ -333,6 +345,52 @@ Leerzeichen getrennte Begriffe müssen alle zutreffen:
 
 Das `✕` daneben leert die Suche wieder. Die Suche gilt auch für den Bereich
 *Ältere Fassungen* — `2013` blendet dort genau die vier Editionen von 2013 ein.
+
+---
+
+## Programme und Sprachen wählen
+
+Rechts neben der Suche sitzen zwei Knöpfe. Beide gelten für Installationen aus
+dem geöffneten Fenster und landen nur in der **Kopie** der Vorlage, die das
+Programm vor jedem Start anlegt — die XML-Dateien im Paket bleiben, wie sie sind.
+Ein Vorlagen-Update kann also nichts überschreiben, und beim nächsten Start gilt
+wieder die Vorlage. Weicht die Auswahl von der Vorlage ab, ist der Knopf blau
+umrandet.
+
+![Auswahl der Programme: Word, Excel und PowerPoint gewählt, die übrigen abgewählt](docs/bilder/programme.png)
+
+**Programme: alle** — blau mit Haken heißt *wird installiert*. Abgewählte
+Programme werden als `<ExcludeApp ID="…"/>` ergänzt; was die Vorlage ohnehin
+weglässt (Skype for Business, der alte OneDrive-for-Business-Client), bleibt
+weggelassen. **Nur Word, Excel, PowerPoint** und **Alle** setzen die Auswahl mit
+einem Klick; mindestens ein Programm bleibt immer gewählt.
+
+![Auswahl der Sprachen: Deutsch und Englisch (USA) als Office-Sprachen, Französisch nur als Korrekturhilfe](docs/bilder/sprachen.png)
+
+**Sprache: Deutsch** hat zwei Teile:
+
+| | Was | In der Kopie |
+| --- | --- | --- |
+| **Office-Sprachen** | ganze Oberfläche samt Korrekturhilfen; die zuerst gewählte ist die Hauptsprache | ersetzt `<Language ID="…"/>` der Produkte |
+| **Nur Korrekturhilfen** | Rechtschreibung, Grammatik, Silbentrennung — ohne die Oberfläche | eigenes Produkt `<Product ID="ProofingTools">` |
+
+Für eine ganz gewählte Sprache sind die Korrekturhilfen ausgegraut — sie sind
+dort schon dabei. **Wie Vorlage** stellt alles zurück.
+
+**Offline:** Jede Sprache bringt eigene Dateien mit (`stream.x64.de-de.dat`,
+`i641031.cab`). Gewählte Sprachen werden deshalb bei **Offline laden /
+erneuern** und **Alle Offline-Bestände …** mitgeladen — die Sprachen der
+Vorlagen immer dazu, damit der Bestand für normale Installationen brauchbar
+bleibt. Fehlen gewählte Sprachen im Bestand, installiert *Automatisch* online
+und schreibt den Grund ins Protokoll; im Modus *Offline* gibt es vorher eine
+Meldung. Die Vorlagen setzen
+`AllowCdnFallback="FALSE"` — ohne diese Prüfung bräche das Deployment Tool erst
+mitten in seinem Fenster ab.
+
+**Dauerhaft anders?** Dann weiterhin die XML-Datei unter eigenem Namen in den
+Ordner der Installationsbasis kopieren und anpassen (siehe [Anpassen](#anpassen)).
+**Konfigurationen einspielen** schreibt nur die Dateien aus dem Paket — eigene
+Dateien bleiben erhalten.
 
 ---
 
@@ -709,7 +767,8 @@ Datei zu `Protokoll.alt.txt`, und eine neue beginnt).
    wird er durchsucht.
 3. **64 Bit** oder **32 Bit** wählen und den **Modus** festlegen. Darunter bei
    Bedarf **Altes Office entfernen**, **Danach schließen** und **Alte Stände
-   löschen** ein- oder ausschalten (eingeschaltet: blau mit Haken).
+   löschen** ein- oder ausschalten (eingeschaltet: blau mit Haken). Neben der
+   Suche bei Bedarf **Programme** und **Sprache** wählen.
 4. Bei der gewünschten Zeile auf **Installieren** klicken — es geht ohne weitere
    Rückfrage los. Den Fortschritt zeigt das Installationsfenster von Microsoft;
    das Ergebnis steht danach im Protokoll.
@@ -794,8 +853,10 @@ selbst zu aktualisieren. Das ist bewusst nicht mit übernommen: Eine kompilierte
 Anwendung, die beliebigen heruntergeladenen Code ausführt, ist ein Einfallstor
 und wird von Virenscannern zu Recht angefasst.
 
-Der Paketstand aus `Versionscheck\Version.txt` wird weiterhin gelesen und in der
-Kopfzeile angezeigt. An die Stelle des alten Mechanismus ist die
+Der Stand aus `Versionscheck\Version.txt` wird weiterhin gelesen und in der
+Kopfzeile als **Vorlagen-Stand** angezeigt (bis 1.5.1: *Paketstand*). Das ist die
+Ausgabe der XML-Vorlagen — nicht die Office-Version; welche installiert wird,
+steht bei jedem Eintrag in der Liste. An die Stelle des alten Mechanismus ist die
 [Selbstaktualisierung](#selbstaktualisierung) getreten: Sie lädt nur die
 veröffentlichte EXE bzw. `configs.zip`, prüft die SHA256-Summe und führt keinen
 fremden Code aus.
@@ -805,6 +866,12 @@ fremden Code aus.
 ---
 
 ## Anpassen
+
+**Eigene Varianten:** eine Vorlage unter eigenem Namen kopieren (etwa
+`configuration_Pro_Plus_2021_ohne_Outlook.xml`) und darin `<ExcludeApp>`,
+`<Language>` oder ein `<Product ID="ProofingTools">` ergänzen. Sie erscheint als
+eigene Zeile, und **Konfigurationen einspielen** lässt sie stehen. Für einmalige
+Abweichungen genügt die [Auswahl neben der Suche](#programme-und-sprachen-wählen).
 
 **Weitere Produkte:** einfach die passende XML-Datei in den Ordner der
 Installationsbasis legen. Sie erscheint automatisch in der Liste. Ist die
