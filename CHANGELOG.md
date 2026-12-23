@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
-## [1.6.0] – 2026-12-03
+## [1.6.0] – 2026-12-23
 
 Wünsche aus dem Forum: Programme und Sprachen wählen, ohne XML-Dateien zu
 kopieren, und eine verständlichere Kopfzeile.
@@ -51,6 +51,7 @@ nichts überschreiben, und beim nächsten Start gilt wieder die Vorlage.
   `update.json` bleibt unangetastet – niemandem wird eine Beta als Update
   angeboten. Das Programm zeigt im Titel „1.6.0 Beta 1“ und bietet später die
   fertige 1.6.0 als Update an.
+- Avalonia 12.2.2 (bisher 12.2.0).
 
 ## [1.5.1] – 2026-12-02
 
