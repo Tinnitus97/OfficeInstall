@@ -198,7 +198,9 @@ public sealed class OfflineSource
     /// noch brauchbaren Staende verloren.
     /// </summary>
     /// <param name="expected">Online gemeldete Version, falls bekannt.</param>
-    public static string? VerifyDownload(string baseFolder, int clientEdition, Version? expected)
+    /// <param name="languages">Gewaehlte Sprachen, die jetzt da sein muessen (null: keine Pruefung).</param>
+    public static string? VerifyDownload(string baseFolder, int clientEdition, Version? expected,
+                                         InstallCustomization? languages = null)
     {
         // Bewusst am Merkzettel vorbei: Geprueft wird, was jetzt im Ordner
         // liegt - der Zettel wird ja erst nach dieser Pruefung entfernt.
@@ -226,7 +228,83 @@ public sealed class OfflineSource
         if (MeasureSize(Path.Combine(dataFolder, latest.ToString())) == 0)
             return $"Der Versionsordner {latest} ist leer.";
 
+        if (languages is { ChangesLanguages: true })
+        {
+            var missing = MissingLanguages(baseFolder, latest,
+                                           languages.Languages ?? Array.Empty<string>(),
+                                           languages.ProofingLanguages);
+            if (missing.Count > 0)
+                return $"Im Versionsordner {latest} fehlen die Sprachdateien für {string.Join(", ", missing)}.";
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// Welche Sprachen im Stand <paramref name="version"/> offline fehlen.
+    ///
+    /// Das Deployment Tool legt je Sprache eigene Dateien in den
+    /// Versionsordner: "stream.x64.de-de.dat" und "i641031.cab"/"s641031.cab"
+    /// (1031 = LCID von de-de). Fehlen sie, scheitert die Offline-Installation
+    /// erst mitten im Fenster von Microsoft - und wegen AllowCdnFallback="FALSE"
+    /// holt es sich nichts aus dem Internet. Deshalb wird vorher nachgesehen.
+    ///
+    /// Korrekturhilfen allein ("....proof.dat") genuegen fuer eine ganze
+    /// Office-Sprache nicht, fuer <paramref name="proofingLanguages"/> aber
+    /// schon. Das ist eine Pruefung nach Dateinamen, keine Garantie - sie
+    /// faengt den haeufigen Fall ab: Sprache gewaehlt, aber nie mitgeladen.
+    /// </summary>
+    public static IReadOnlyList<string> MissingLanguages(string baseFolder, Version? version,
+                                                         IEnumerable<string> officeLanguages,
+                                                         IEnumerable<string>? proofingLanguages = null)
+    {
+        var office = officeLanguages.Where(c => !string.IsNullOrWhiteSpace(c))
+                                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var proofing = (proofingLanguages ?? Enumerable.Empty<string>())
+                       .Where(c => !string.IsNullOrWhiteSpace(c) &&
+                                   !office.Contains(c, StringComparer.OrdinalIgnoreCase))
+                       .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        string[] files;
+        try
+        {
+            var folder = version is null ? null : Path.Combine(DataFolderOf(baseFolder), version.ToString());
+            files = folder is not null && Directory.Exists(folder)
+                ? Directory.GetFiles(folder).Select(f => Path.GetFileName(f).ToLowerInvariant()).ToArray()
+                : Array.Empty<string>();
+        }
+        catch
+        {
+            files = Array.Empty<string>();
+        }
+
+        var missing = new List<string>();
+        foreach (var culture in office)
+            if (!HasLanguageFiles(files, culture, proofingIsEnough: false)) missing.Add(culture);
+        foreach (var culture in proofing)
+            if (!HasLanguageFiles(files, culture, proofingIsEnough: true)) missing.Add(culture);
+        return missing;
+    }
+
+    private static bool HasLanguageFiles(string[] lowerFileNames, string culture, bool proofingIsEnough)
+    {
+        var token = "." + culture.Trim().ToLowerInvariant() + ".";
+        var lcid = OfficeLanguages.Find(culture)?.Lcid;
+
+        foreach (var name in lowerFileNames)
+        {
+            if (name.Contains(token, StringComparison.Ordinal) &&
+                (proofingIsEnough || !name.Contains(".proof.", StringComparison.Ordinal)))
+                return true;
+
+            // i641031.cab, s321031.cab ...
+            if (lcid is not null && name.EndsWith($"{lcid}.cab", StringComparison.Ordinal) &&
+                name.Length == $"i64{lcid}.cab".Length &&
+                (name.StartsWith("i32") || name.StartsWith("i64") ||
+                 name.StartsWith("s32") || name.StartsWith("s64")))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>

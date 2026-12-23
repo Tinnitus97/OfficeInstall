@@ -61,6 +61,15 @@ public sealed class InstallPlan
     /// <summary>Der tatsaechlich eingetragene Kanal.</summary>
     public string? Channel { get; init; }
 
+    /// <summary>Abweichungen von der Vorlage (Programme, Sprachen), oder null.</summary>
+    public InstallCustomization? Customization { get; init; }
+
+    /// <summary>
+    /// Gesetzt, wenn Automatik eigentlich offline installiert haette, im
+    /// Offline-Bestand aber gewaehlte Sprachen fehlen - deshalb online.
+    /// </summary>
+    public IReadOnlyList<string> LanguagesMissingOffline { get; init; } = Array.Empty<string>();
+
     public string Arguments => $"/{Verb} \"{ConfigurationFile}\"";
 
     public string CommandLine => $"\"{SetupExecutable}\" {Arguments}";
@@ -105,17 +114,37 @@ public static class InstallRunner
     /// <paramref name="removeMsi"/> setzt oder entfernt &lt;RemoveMSI/&gt; in
     /// der Kopie; null laesst die Vorlage unveraendert. Siehe
     /// <see cref="OfficeConfiguration.ApplyRemoveMsi"/>.
+    ///
+    /// <paramref name="customization"/> traegt Programmauswahl und Sprachen in
+    /// die Kopie ein. Fehlen gewaehlte Sprachen im Offline-Bestand, wird aus
+    /// Automatik online; ausdruecklich offline gibt es eine klare Meldung statt
+    /// eines Fehlers mitten im Fenster von Microsoft.
     /// </summary>
     public static InstallPlan Prepare(CatalogEntry entry, InstallMode requestedMode, string? tempRoot = null,
-                                      bool? removeMsi = null)
+                                      bool? removeMsi = null, InstallCustomization? customization = null)
     {
         if (entry.SetupExecutable is null)
             throw new InvalidOperationException("Es wurde keine setup.exe gefunden.");
+
+        if (customization is { IsEmpty: true }) customization = null;
 
         var mode = ResolveMode(requestedMode, entry.Offline);
 
         if (mode == InstallMode.Offline && !entry.Offline.Available)
             throw new InvalidOperationException("Für diese Installationsbasis liegen keine Offline-Dateien vor.");
+
+        IReadOnlyList<string> missingLanguages = Array.Empty<string>();
+        if (mode == InstallMode.Offline)
+        {
+            missingLanguages = LanguagesMissingOffline(entry, customization);
+            if (missingLanguages.Count > 0)
+            {
+                if (requestedMode == InstallMode.Offline)
+                    throw new InvalidOperationException(MissingLanguagesMessage(entry, missingLanguages));
+
+                mode = InstallMode.Online;
+            }
+        }
 
         var workFolder = Path.Combine(tempRoot ?? DefaultTempRoot,
                                       entry.Configuration.ArchitectureFolderName,
@@ -143,7 +172,7 @@ public static class InstallRunner
 
             OfficeConfiguration.WriteWithSourcePath(
                 entry.Configuration.FilePath, configurationCopy, entry.Offline.SourcePath,
-                pinned, folderChannel, removeMsi);
+                pinned, folderChannel, removeMsi, customization);
 
             return new InstallPlan
             {
@@ -155,7 +184,8 @@ public static class InstallRunner
                 SourcePath = entry.Offline.SourcePath,
                 PinnedVersion = pinned,
                 Channel = folderChannel,
-                ChannelCorrectedFrom = wrongChannel
+                ChannelCorrectedFrom = wrongChannel,
+                Customization = customization
             };
         }
 
@@ -165,7 +195,7 @@ public static class InstallRunner
         File.Copy(entry.SetupExecutable, setupCopy, overwrite: true);
 
         OfficeConfiguration.WriteWithoutSourcePath(
-            entry.Configuration.FilePath, configurationCopy, folderChannel, removeMsi);
+            entry.Configuration.FilePath, configurationCopy, folderChannel, removeMsi, customization);
 
         return new InstallPlan
         {
@@ -175,9 +205,35 @@ public static class InstallRunner
             EffectiveMode = InstallMode.Online,
             SourcePath = null,
             Channel = folderChannel,
-            ChannelCorrectedFrom = wrongChannel
+            ChannelCorrectedFrom = wrongChannel,
+            Customization = customization,
+            LanguagesMissingOffline = missingLanguages
         };
     }
+
+    /// <summary>
+    /// Welche gewaehlten Sprachen im Offline-Bestand fehlen - leer ohne eigene
+    /// Sprachauswahl oder ohne Offline-Bestand. Siehe
+    /// <see cref="OfflineSource.MissingLanguages"/>.
+    /// </summary>
+    public static IReadOnlyList<string> LanguagesMissingOffline(CatalogEntry entry, InstallCustomization? customization)
+        => customization is { ChangesLanguages: true } && entry.Offline.Available
+            ? OfflineSource.MissingLanguages(entry.Offline.SourcePath, entry.Offline.LatestVersion,
+                                             customization.Languages ?? Array.Empty<string>(),
+                                             customization.ProofingLanguages)
+            : Array.Empty<string>();
+
+    /// <summary>Meldung, wenn ausdruecklich offline installiert werden soll, aber Sprachen fehlen.</summary>
+    public static string MissingLanguagesMessage(CatalogEntry entry, IReadOnlyList<string> missing)
+        => Loc.Tr(
+            $"Im Offline-Bestand ({entry.Offline.LatestVersion}) fehlen die Sprachdateien für " +
+            $"{string.Join(", ", missing)}.\n\n" +
+            "Abhilfe: \"Offline erneuern\" beim Eintrag lädt die gewählten Sprachen dazu - " +
+            "oder den Modus auf \"Automatisch\" oder \"Online\" stellen.",
+            $"The offline files ({entry.Offline.LatestVersion}) lack the language files for " +
+            $"{string.Join(", ", missing)}.\n\n" +
+            "Fix: \"Refresh offline\" on the entry adds the selected languages - " +
+            "or switch the mode to \"Automatic\" or \"Online\".");
 
     /// <summary>
     /// Bereitet das Entfernen ALLER Click-to-Run-Produkte vor - als eigenen
@@ -225,9 +281,15 @@ public static class InstallRunner
     ///
     /// Sind bereits Dateien vorhanden, laedt das Deployment Tool nur, was fehlt.
     /// Der vorhandene Bestand wird also ergaenzt und nicht neu geholt.
+    ///
+    /// Gewaehlte Sprachen und Korrekturhilfen (<paramref name="languages"/>)
+    /// werden mitgeladen; die Programmauswahl spielt beim Laden keine Rolle.
     /// </summary>
-    public static InstallPlan PrepareDownload(CatalogEntry entry, string? tempRoot = null)
+    public static InstallPlan PrepareDownload(CatalogEntry entry, string? tempRoot = null,
+                                              InstallCustomization? languages = null)
     {
+        languages = languages?.LanguagesOnly();
+
         if (entry.SetupExecutable is null)
             throw new InvalidOperationException("Es wurde keine setup.exe gefunden.");
 
@@ -251,7 +313,8 @@ public static class InstallRunner
                 : entry.Configuration.DeclaredChannel;
 
         OfficeConfiguration.WriteWithSourcePath(
-            entry.Configuration.FilePath, target, sourcePath, pinnedVersion: null, folderChannel);
+            entry.Configuration.FilePath, target, sourcePath, pinnedVersion: null, folderChannel,
+            customization: languages);
 
         return new InstallPlan
         {
@@ -262,7 +325,8 @@ public static class InstallRunner
             SourcePath = sourcePath,
             Verb = "download",
             Channel = folderChannel,
-            ChannelCorrectedFrom = wrongChannel
+            ChannelCorrectedFrom = wrongChannel,
+            Customization = languages
         };
     }
 
@@ -275,8 +339,11 @@ public static class InstallRunner
     /// also achtmal), wird eine gemeinsame Datei mit allen Produkten erzeugt.
     /// Geladen wird dieselbe Menge, aber in einem Rutsch.
     /// </summary>
-    public static InstallPlan PrepareBaseDownload(IReadOnlyList<CatalogEntry> entriesOfBase, string? tempRoot = null)
+    public static InstallPlan PrepareBaseDownload(IReadOnlyList<CatalogEntry> entriesOfBase, string? tempRoot = null,
+                                                  InstallCustomization? languages = null)
     {
+        languages = languages?.LanguagesOnly();
+
         if (entriesOfBase.Count == 0)
             throw new InvalidOperationException("Zu dieser Installationsbasis gibt es keine Konfiguration.");
 
@@ -301,7 +368,8 @@ public static class InstallRunner
             target,
             sourcePath,
             first.ClientEdition,
-            first.Channel?.FolderName ?? first.Configuration.ChannelFolderName);
+            first.Channel?.FolderName ?? first.Configuration.ChannelFolderName,
+            languages);
 
         if (products == 0)
             throw new InvalidOperationException("Aus den Konfigurationsdateien ließ sich kein Produkt lesen.");
@@ -315,7 +383,8 @@ public static class InstallRunner
             SourcePath = sourcePath,
             Verb = "download",
             ProductCount = products,
-            Channel = first.Channel?.FolderName ?? first.Configuration.ChannelFolderName
+            Channel = first.Channel?.FolderName ?? first.Configuration.ChannelFolderName,
+            Customization = languages
         };
     }
 

@@ -123,10 +123,11 @@ public sealed class OfficeConfiguration
     /// "This product can't be installed on the selected update channel."
     ///
     /// ZU <paramref name="removeMsi"/>: siehe <see cref="ApplyRemoveMsi"/>.
+    /// ZU <paramref name="customization"/>: siehe <see cref="ApplyCustomization"/>.
     /// </summary>
     public static void WriteWithSourcePath(string sourceFile, string targetFile, string sourcePath,
                                            Version? pinnedVersion = null, string? channelName = null,
-                                           bool? removeMsi = null)
+                                           bool? removeMsi = null, InstallCustomization? customization = null)
     {
         var document = XDocument.Load(sourceFile);
         var add = document.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Add")
@@ -141,6 +142,7 @@ public sealed class OfficeConfiguration
             add.SetAttributeValue("Version", pinnedVersion.ToString());
 
         ApplyRemoveMsi(document, removeMsi);
+        ApplyCustomization(document, customization);
 
         var directory = Path.GetDirectoryName(Path.GetFullPath(targetFile));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -165,7 +167,8 @@ public sealed class OfficeConfiguration
     /// dass der Fehler dann erst nach dem Herunterladen kommt.
     /// </summary>
     public static void WriteWithoutSourcePath(string sourceFile, string targetFile,
-                                              string? channelName = null, bool? removeMsi = null)
+                                              string? channelName = null, bool? removeMsi = null,
+                                              InstallCustomization? customization = null)
     {
         var document = XDocument.Load(sourceFile);
         var add = document.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Add")
@@ -177,6 +180,7 @@ public sealed class OfficeConfiguration
             add.SetAttributeValue("Channel", channelName);
 
         ApplyRemoveMsi(document, removeMsi);
+        ApplyCustomization(document, customization);
 
         var directory = Path.GetDirectoryName(Path.GetFullPath(targetFile));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -213,6 +217,147 @@ public sealed class OfficeConfiguration
         else document.Root.Add(element);
     }
 
+    /// <summary>Kennung des Zusatzprodukts fuer Korrekturhilfen.</summary>
+    public const string ProofingToolsId = "ProofingTools";
+
+    /// <summary>
+    /// Uebertraegt die Auswahl aus der Oberflaeche in eine Kopie der Vorlage.
+    /// null oder leer laesst die Vorlage, wie sie ist.
+    /// </summary>
+    public static void ApplyCustomization(XDocument document, InstallCustomization? customization)
+    {
+        if (customization is null || customization.IsEmpty) return;
+
+        ApplyLanguages(document, customization.Languages, customization.ProofingLanguages);
+        if (customization.ExcludedApps is { Count: > 0 } apps) ApplyExcludedApps(document, apps);
+    }
+
+    /// <summary>
+    /// Ergaenzt &lt;ExcludeApp&gt; in allen Office-Produkten der Kopie.
+    ///
+    /// Nur ergaenzen, nie entfernen: Was die Vorlage schon weglaesst, bleibt
+    /// weggelassen. Sprach- und Korrekturhilfen-Pakete bekommen nichts - sie
+    /// enthalten keine Programme.
+    /// </summary>
+    public static void ApplyExcludedApps(XDocument document, IEnumerable<string> appIds)
+    {
+        var add = AddOf(document);
+        if (add is null) return;
+
+        var ids = Clean(appIds);
+        foreach (var product in MainProducts(add))
+        {
+            var present = new HashSet<string>(
+                product.Elements().Where(e => e.Name.LocalName == "ExcludeApp")
+                       .Select(e => (string?)e.Attribute("ID") ?? ""),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var id in ids.Where(present.Add))
+                product.Add(new XElement(add.Name.Namespace + "ExcludeApp", new XAttribute("ID", id)));
+        }
+    }
+
+    /// <summary>
+    /// Setzt die Sprachen der Kopie.
+    ///
+    /// <paramref name="languages"/> ersetzt die &lt;Language&gt; aller
+    /// Office-Produkte; die erste ist die Hauptsprache. null oder leer laesst
+    /// sie, wie sie sind.
+    ///
+    /// <paramref name="proofing"/> sind Korrekturhilfen (Rechtschreibung,
+    /// Grammatik, Silbentrennung) ohne die ganze Oberflaeche. Microsoft liefert
+    /// sie als eigenes Produkt "ProofingTools" - das wird ergaenzt. Sprachen,
+    /// die ohnehin ganz installiert werden, fallen heraus: Sie bringen ihre
+    /// Korrekturhilfen schon mit.
+    /// </summary>
+    public static void ApplyLanguages(XDocument document, IEnumerable<string>? languages,
+                                      IEnumerable<string>? proofing)
+    {
+        var add = AddOf(document);
+        if (add is null) return;
+
+        var ns = add.Name.Namespace;
+        var main = MainProducts(add).ToList();
+
+        var wanted = Clean(languages);
+        if (wanted.Count > 0)
+        {
+            foreach (var product in main)
+            {
+                product.Elements().Where(e => e.Name.LocalName == "Language").Remove();
+                // Vorne, wie in den Vorlagen - vor den ExcludeApp-Eintraegen.
+                product.AddFirst(wanted.Select(c => new XElement(ns + "Language", new XAttribute("ID", c))));
+            }
+        }
+
+        var office = new HashSet<string>(
+            main.SelectMany(p => p.Elements().Where(e => e.Name.LocalName == "Language"))
+                .Select(e => (string?)e.Attribute("ID") ?? ""),
+            StringComparer.OrdinalIgnoreCase);
+
+        var tools = Clean(proofing).Where(c => !office.Contains(c)).ToList();
+        if (tools.Count == 0) return;
+
+        var proofingProduct = add.Elements().FirstOrDefault(e =>
+                                  e.Name.LocalName == "Product" &&
+                                  string.Equals((string?)e.Attribute("ID"), ProofingToolsId, StringComparison.OrdinalIgnoreCase));
+        if (proofingProduct is null)
+        {
+            proofingProduct = new XElement(ns + "Product", new XAttribute("ID", ProofingToolsId));
+            add.Add(proofingProduct);
+        }
+
+        var present = new HashSet<string>(
+            proofingProduct.Elements().Where(e => e.Name.LocalName == "Language")
+                           .Select(e => (string?)e.Attribute("ID") ?? ""),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var culture in tools.Where(present.Add))
+            proofingProduct.Add(new XElement(ns + "Language", new XAttribute("ID", culture)));
+    }
+
+    /// <summary>Die Sprachen des ersten Office-Produkts einer Datei (leer, wenn nicht lesbar).</summary>
+    public static IReadOnlyList<string> ReadLanguages(string file)
+    {
+        try
+        {
+            var add = AddOf(XDocument.Load(file));
+            var product = add is null ? null : MainProducts(add).FirstOrDefault();
+            return product?.Elements().Where(e => e.Name.LocalName == "Language")
+                           .Select(e => ((string?)e.Attribute("ID") ?? "").Trim())
+                           .Where(c => c.Length > 0)
+                           .ToList()
+                   ?? new List<string>();
+        }
+        catch
+        {
+            return new List<string>();
+        }
+    }
+
+    private static XElement? AddOf(XDocument document)
+        => document.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "Add");
+
+    /// <summary>Alle Produkte mit Programmen - ohne Sprach- und Korrekturhilfen-Pakete.</summary>
+    private static IEnumerable<XElement> MainProducts(XElement add)
+        => add.Elements().Where(e =>
+        {
+            if (e.Name.LocalName != "Product") return false;
+            var id = (string?)e.Attribute("ID") ?? "";
+            return !string.Equals(id, ProofingToolsId, StringComparison.OrdinalIgnoreCase)
+                   && !string.Equals(id, "LanguagePack", StringComparison.OrdinalIgnoreCase);
+        });
+
+    /// <summary>Getrimmt, ohne Leere und Doppelte, Reihenfolge bleibt.</summary>
+    private static List<string> Clean(IEnumerable<string>? values)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return (values ?? Enumerable.Empty<string>())
+               .Select(v => (v ?? "").Trim())
+               .Where(v => v.Length > 0 && seen.Add(v))
+               .ToList();
+    }
+
     /// <summary>
     /// Schreibt eine Konfiguration, die ALLE Click-to-Run-Produkte entfernt.
     ///
@@ -246,10 +391,14 @@ public sealed class OfficeConfiguration
     /// Die Datei enthaelt bewusst nur &lt;Add&gt;: Angaben wie RemoveMSI, Display
     /// oder AppSettings betreffen die Installation und haben beim Herunterladen
     /// nichts zu suchen.
+    ///
+    /// Gewaehlte Sprachen und Korrekturhilfen (<paramref name="languages"/>)
+    /// werden dagegen mitgeladen - sonst fehlen sie spaeter offline.
+    /// Die Rueckgabe zaehlt nur die Office-Produkte, nicht "ProofingTools".
     /// </summary>
     public static int WriteMergedDownloadConfig(
         IEnumerable<string> sourceFiles, string targetFile, string sourcePath,
-        int clientEdition, string? channelName)
+        int clientEdition, string? channelName, InstallCustomization? languages = null)
     {
         var add = new XElement("Add",
             new XAttribute("OfficeClientEdition", clientEdition.ToString()),
@@ -290,7 +439,10 @@ public sealed class OfficeConfiguration
         var directory = Path.GetDirectoryName(Path.GetFullPath(targetFile));
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
-        new XDocument(new XElement("Configuration", add)).Save(targetFile);
+        var merged = new XDocument(new XElement("Configuration", add));
+        if (count > 0 && languages is not null)
+            ApplyLanguages(merged, languages.Languages, languages.ProofingLanguages);
+        merged.Save(targetFile);
         return count;
     }
 }

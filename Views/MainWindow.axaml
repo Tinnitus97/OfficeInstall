@@ -13,17 +13,32 @@
         Background="{DynamicResource BaseBrush}"
         Icon="/Assets/app.ico">
 
+    <Window.Resources>
+        <!-- Ein Eintrag in den Auswahlfenstern fuer Programme und Sprachen:
+             derselbe Knopf wie bei den Optionen - blau mit Haken = gewaehlt.
+             Im festen Raster, damit beim Umschalten nichts verrutscht (Haken
+             und Fettschrift machen den Knopf breiter). -->
+        <DataTemplate x:Key="ChoiceTemplate" x:DataType="vm:ChoiceItemViewModel">
+            <ToggleButton Classes="option" Content="{Binding Label}" HorizontalAlignment="Stretch"
+                          IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsAvailable}"/>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="ChoicePanel">
+            <UniformGrid Columns="3" ColumnSpacing="4" RowSpacing="4"/>
+        </ItemsPanelTemplate>
+    </Window.Resources>
+
     <Grid Margin="10" RowDefinitions="Auto,*">
 
         <!-- ============ Kopfzeile ============ -->
-        <!-- Nur Titel, Hell/Dunkel und Sprache. Die beiden Optionen zur
-             Installation standen frueher hier als Schalter; sie sitzen jetzt als
-             Haekchen im Bereich "Paketordner & Modus" - in derselben Optik wie
-             "Alten Stand nach dem Update loeschen". -->
+        <!-- Nur Titel, Hell/Dunkel und Sprache. Die Optionen zur Installation
+             sitzen als Knoepfe im Bereich "Paketordner & Modus", die Programm-
+             und Sprachauswahl neben der Suche ueber der Liste. -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,2,7">
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                 <TextBlock Classes="appTitle" Text="{Binding WindowTitle}"/>
-                <TextBlock Classes="appSubtitle" Text="{Binding AppSubtitle}" TextWrapping="Wrap"/>
+                <!-- "Vorlagen-Stand ..." - der Tooltip sagt, dass das NICHT die Office-Version ist. -->
+                <TextBlock Classes="appSubtitle" Text="{Binding AppSubtitle}" TextWrapping="Wrap"
+                           ToolTip.Tip="{Binding AppSubtitleTip}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
@@ -218,7 +233,10 @@
                         </Grid>
 
                         <!-- Suchfeld -->
-                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,5">
+                        <!-- Suche, dazu Programm- und Sprachauswahl. Beides gilt fuer
+                             Installationen aus diesem Fenster und wird nur in die
+                             Kopie der Vorlage geschrieben; die XML-Dateien bleiben. -->
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="0,0,0,5">
                             <TextBox Grid.Column="0" Classes="search"
                                      Text="{Binding SearchText}"
                                      PlaceholderText="{Binding SearchHint}"/>
@@ -230,6 +248,57 @@
                             <Button Grid.Column="2" Classes="secondary" Width="28" Margin="4,0,0,0"
                                     Content="✕" ToolTip.Tip="{Binding BtnClearSearch}"
                                     Command="{Binding ClearSearchCommand}"/>
+
+                            <Button Grid.Column="3" Classes="secondary" Classes.custom="{Binding AppSelectionIsCustom}"
+                                    Margin="6,0,0,0" ToolTip.Tip="{Binding AppSelectionTip}">
+                                <TextBlock Text="{Binding AppSelectionLabel}" MaxWidth="190"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Width="420" Spacing="6">
+                                            <TextBlock Classes="flyoutTitle" Text="{Binding AppsFlyoutTitle}"/>
+                                            <ItemsControl ItemsSource="{Binding AppChoices}"
+                                                          ItemTemplate="{StaticResource ChoiceTemplate}"
+                                                          ItemsPanel="{StaticResource ChoicePanel}"/>
+                                            <TextBlock Classes="flyoutNote" Text="{Binding AppsFlyoutNote}"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <Button Classes="secondary" Content="{Binding BtnAppsAll}"
+                                                        Command="{Binding SelectAllAppsCommand}"/>
+                                                <Button Classes="secondary" Content="{Binding BtnAppsEssentials}"
+                                                        Command="{Binding SelectEssentialAppsCommand}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+
+                            <Button Grid.Column="4" Classes="secondary" Classes.custom="{Binding LanguageSelectionIsCustom}"
+                                    Margin="2,0,0,0" ToolTip.Tip="{Binding LanguageSelectionTip}">
+                                <TextBlock Text="{Binding LanguageSelectionLabel}" MaxWidth="210"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Width="420" Spacing="6">
+                                            <TextBlock Classes="flyoutTitle" Text="{Binding LanguagesFlyoutTitle}"/>
+                                            <ItemsControl ItemsSource="{Binding LanguageChoices}"
+                                                          ItemTemplate="{StaticResource ChoiceTemplate}"
+                                                          ItemsPanel="{StaticResource ChoicePanel}"/>
+                                            <TextBlock Classes="flyoutNote" Text="{Binding LanguagesPrimaryNote}"/>
+
+                                            <TextBlock Classes="flyoutTitle" Margin="0,6,0,0"
+                                                       Text="{Binding ProofingFlyoutTitle}"/>
+                                            <ItemsControl ItemsSource="{Binding ProofingChoices}"
+                                                          ItemTemplate="{StaticResource ChoiceTemplate}"
+                                                          ItemsPanel="{StaticResource ChoicePanel}"/>
+                                            <TextBlock Classes="flyoutNote" Text="{Binding ProofingFlyoutNote}"/>
+
+                                            <Button Classes="secondary" HorizontalAlignment="Left"
+                                                    Content="{Binding BtnLanguagesReset}"
+                                                    Command="{Binding ResetLanguagesCommand}"/>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                         </Grid>
 
                         <!-- Einrichtungshilfe: tritt an die Stelle der leeren Liste,
