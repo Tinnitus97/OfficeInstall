@@ -23,6 +23,13 @@ concerns the build goes under `### Internal` and is not shown.
   starts.
 - If OfficeInstall is set to English, the notes appear in English.
 
+### Security
+
+- **A foreign DLL next to the EXE is no longer loaded.** If a file such as
+  `libSkiaSharp.dll` was in the OfficeInstall folder, Windows took it instead
+  of the built-in one - OfficeInstall crashed or would have run its code with
+  administrator rights. Now only the checked, built-in graphics DLLs count.
+
 ### Internal
 
 - `Bauart.targets`: `-p:Bauart=aot` or `selfcontained` (trimmed and
@@ -39,3 +46,9 @@ concerns the build goes under `### Internal` and is not shown.
   with Native AOT it would then be gone completely). The tests require every
   version from the first English one on in both files with the same number of
   points, `release.yml` both sections.
+- `Services/NativeDlls.cs` points the DllImports of SkiaSharp, HarfBuzzSharp
+  and Avalonia.Win32 at the checked, already loaded DLLs
+  (`NativeLibrary.SetDllImportResolver`) - otherwise .NET looks in the EXE's
+  folder first. `tests/Starttest.ps1` puts a foreign `libSkiaSharp.dll` next
+  to it to check this. `IlcTreatWarningsAsErrors`: an AOT warning stops the
+  build instead of showing up only at start.

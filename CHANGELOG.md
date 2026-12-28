@@ -21,6 +21,14 @@ die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
 - Ist OfficeInstall auf Englisch eingestellt, erscheinen die Neuerungen auf
   Englisch.
 
+### Sicherheit
+
+- **Eine fremde DLL neben der EXE wird nicht mehr geladen.** Lag eine Datei
+  wie `libSkiaSharp.dll` im Ordner von OfficeInstall, nahm Windows sie statt
+  der eingebauten – OfficeInstall stürzte ab oder hätte ihren Code mit
+  Administratorrechten ausgeführt. Jetzt gelten nur die geprüften, eingebauten
+  Grafik-DLLs.
+
 ### Intern
 
 - `Bauart.targets`: `-p:Bauart=aot` oder `selfcontained` (gekürzt und
@@ -37,6 +45,12 @@ die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
   Satelliten-DLL – mit Native AOT wäre es dann ganz weg). Die Prüfungen
   verlangen jede Version ab der ersten englischen in beiden Dateien mit gleich
   vielen Punkten, `release.yml` beide Abschnitte.
+- `Services/NativeDlls.cs` lenkt die DllImports von SkiaSharp, HarfBuzzSharp
+  und Avalonia.Win32 auf die geprüften, schon geladenen DLLs
+  (`NativeLibrary.SetDllImportResolver`) – sonst sucht .NET zuerst im Ordner
+  der EXE. `tests/Starttest.ps1` legt dafür eine fremde `libSkiaSharp.dll`
+  daneben. `IlcTreatWarningsAsErrors`: Eine AOT-Warnung bricht den Bau ab,
+  statt erst beim Start aufzufallen.
 
 ## [1.6.0] – 2026-12-23
 
