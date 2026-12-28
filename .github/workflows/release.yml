@@ -135,9 +135,12 @@ jobs:
 
           # Den Abschnitt zu dieser Nummer zeigt das Programm nach dem Update
           # an. Eine Beta darf noch unter "Unveröffentlicht" stehen.
-          if (-not $beta -and -not (Select-String -Path CHANGELOG.md -SimpleMatch "## [$basis]" -Quiet)) {
-            Write-Host "::error::In CHANGELOG.md fehlt der Abschnitt '## [$basis]' - nach dem Update gaebe es nichts anzuzeigen."
-            exit 1
+          # Auf Englisch kommt der Text aus CHANGELOG.en.md.
+          foreach ($datei in 'CHANGELOG.md', 'CHANGELOG.en.md') {
+            if (-not $beta -and -not (Select-String -Path $datei -SimpleMatch "## [$basis]" -Quiet)) {
+              Write-Host "::error::In $datei fehlt der Abschnitt '## [$basis]' - nach dem Update gaebe es dazu nichts anzuzeigen."
+              exit 1
+            }
           }
 
           "version=$version"          >> $env:GITHUB_OUTPUT

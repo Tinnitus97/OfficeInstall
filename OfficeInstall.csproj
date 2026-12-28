@@ -74,6 +74,9 @@
     </EmbeddedResource>
     <!-- Wird nach einem Update einmal angezeigt (Services/Neuerungen.cs). -->
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <!-- WithCulture="false": Sonst hielte MSBuild das ".en" fuer eine Sprache
+         und schoebe die Datei in eine Satelliten-DLL neben die EXE. -->
+    <EmbeddedResource Include="CHANGELOG.en.md" LogicalName="CHANGELOG.en.md" WithCulture="false" />
   </ItemGroup>
 
   <!--

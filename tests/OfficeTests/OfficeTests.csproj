@@ -59,6 +59,7 @@
       <LogicalName>Vorlagen/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="../../CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <EmbeddedResource Include="../../CHANGELOG.en.md" LogicalName="CHANGELOG.en.md" WithCulture="false" />
   </ItemGroup>
 
 </Project>
