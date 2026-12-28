@@ -31,6 +31,20 @@ jobs:
       - name: Prüfungen ausführen
         run: dotnet run --project tests/OfficeTests -c Release
 
+      # Nach dem Update zeigt das Programm den Changelog-Abschnitt zu genau
+      # seiner Nummer. Fehlt er, erfährt niemand, was neu ist.
+      - name: Changelog zur Nummer vorhanden?
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          nummer = re.search(r'<Version>([^<]+)</Version>', Path('OfficeInstall.csproj').read_text(encoding='utf-8')).group(1)
+          if not re.search(r'^## \[' + re.escape(nummer) + r'\]', Path('CHANGELOG.md').read_text(encoding='utf-8'), re.M):
+              print(f'::error file=CHANGELOG.md::Zu Version {nummer} fehlt der Abschnitt "## [{nummer}]".')
+              sys.exit(1)
+          print(f'  [OK]   CHANGELOG.md hat einen Abschnitt zu {nummer}')
+          PY
+
   # Das eigentliche Programm zielt auf Windows und braucht deshalb einen
   # Windows-Läufer.
   uebersetzen:
@@ -52,17 +66,21 @@ jobs:
           dotnet build $csproj.FullName -c Release
 
       # Nur zum Ausprobieren eines Zwischenstandes - die ausgelieferte EXE
-      # entsteht in release.yml.
-      - name: Probeweise veröffentlichen
-        shell: pwsh
+      # entsteht in release.yml. Über build.ps1, damit das Skript für den Bau
+      # von Hand nicht unbemerkt kaputtgeht. -Mode aot statt "auto": Fehlen
+      # dem Läufer eines Tages die C++-Werkzeuge, soll das hier auffallen.
+      - name: Probeweise veröffentlichen (Native AOT)
+        shell: powershell
         run: |
-          $csproj = Get-ChildItem -Recurse -Filter 'OfficeInstall.csproj' | Select-Object -First 1
-          dotnet publish $csproj.FullName -c Release -r win-x64 -o publish `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true `
-            -p:DebugType=none -p:DebugSymbols=false
+          ./build.ps1 -Mode aot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Mit Native AOT fällt manches erst beim Start auf - ein Übersetzen ohne
+      # Fehler reicht als Beleg nicht mehr. Gerade eine neue Avalonia-Fassung
+      # von Dependabot soll hier hängenbleiben.
+      - name: Startet die EXE?
+        shell: powershell
+        run: ./tests/Starttest.ps1
 
       - uses: actions/upload-artifact@v7
         with:

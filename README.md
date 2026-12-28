@@ -794,7 +794,7 @@ erkannt.
 | --- | --- |
 | **Sprache** | C# |
 | **UI-Framework** | [Avalonia](https://avaloniaui.net/) 12.2 |
-| **Zielplattform** | .NET 10, `win-x64`, self-contained |
+| **Zielplattform** | .NET 10, `win-x64`, Native AOT (eine EXE, ohne vorausgesetztes .NET) |
 | **Installation** | `setup.exe /configure <Konfiguration>` des Office Deployment Tools |
 | **Protokoll** | `%LOCALAPPDATA%\OfficeInstall\Protokoll.txt` — alles aus dem Protokollfenster, dazu abgefangene Fehler mit Aufrufstapel |
 | **Abstürze** | Nur echte Abstürze landen in `%USERPROFILE%\Desktop\OfficeInstall_Absturz.log` (beginnt ab 1 MB neu) |
@@ -822,13 +822,17 @@ Services/Authenticode.cs          Microsoft-Signatur einer geladenen Datei prüf
 Services/DownloadProgress.cs      Fortschritt beim Herunterladen aus dem Zielordner ablesen
 Services/ActivityLog.cs           Protokoll als Datei unter %LOCALAPPDATA%
 Services/AppInfo.cs               Versionsnummer aus der .csproj, Kennung für Webanfragen
+Services/NativeDlls.cs            die Grafik-DLLs aus der EXE in den Temp-Ordner legen
+Services/Neuerungen.cs            nach einem Update einmal zeigen, was neu ist
 ViewModels/                       Zustand und Ablauf
 Views/                            Fenster und Meldungen
 ```
 
 ### Selbst bauen
 
-Voraussetzung ist das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Voraussetzung ist das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0),
+für Native AOT zusätzlich die C++-Werkzeuge von Visual Studio
+(„Desktopentwicklung mit C++“). Zum Laufen braucht die EXE nichts davon.
 
 ```powershell
 .\build.ps1
@@ -836,9 +840,19 @@ Voraussetzung ist das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet
 
 Die fertige EXE liegt anschließend im Ordner `publish`.
 
+**Native AOT:** Die EXE wird vorab komplett in Maschinencode übersetzt. Am
+COMPULAN Skript-Launcher, der genauso aufgebaut ist, gemessen: 0,4 statt 1,8 s
+bis zum fertigen Fenster und etwa halb so groß. Die Grafik-DLLs von Avalonia
+stecken gepackt in der EXE (`Bauart.targets`) und werden beim Start in den
+Temp-Ordner gelegt (`Services/NativeDlls.cs`) – es bleibt bei einer Datei.
+`tests/Starttest.ps1` startet die fertige EXE einmal und prüft, ob das Fenster
+erscheint; `build.yml` und `release.yml` rufen ihn auf.
+
 | Parameter | Wirkung |
 | --- | --- |
-| `.\build.ps1` | Self-contained Build (Standard) — läuft ohne installiertes .NET |
+| `.\build.ps1` | Native AOT, wenn die C++-Werkzeuge da sind, sonst der Rückfall (Standard) |
+| `.\build.ps1 -Mode aot` | Native AOT oder Abbruch – kein Rückfall |
+| `.\build.ps1 -Mode selfcontained` | Ohne C++-Werkzeuge: EXE mit eingepacktem .NET, gekürzt und vorübersetzt |
 | `.\build.ps1 -Mode framework` | Deutlich kleinere EXE, setzt .NET 10 Desktop Runtime voraus |
 | `.\build.ps1 -Clean` | Vorher `bin/` und `obj/` löschen |
 | `.\build.ps1 -Sign` | Signiert die EXE, um SmartScreen-Warnungen zu reduzieren |

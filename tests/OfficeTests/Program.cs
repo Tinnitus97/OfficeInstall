@@ -18,6 +18,129 @@ internal static class Program
         else { _failed++; Console.WriteLine($"  [FAIL] {name}{(detail is null ? "" : $"  -> {detail}")}"); }
     }
 
+    // ------------------------------------------------------------ NativeDlls
+
+    private static void EingebetteteDlls()
+    {
+        var inhalt = new byte[300_000];
+        new Random(1).NextBytes(inhalt);
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(inhalt)).ToLowerInvariant();
+        var gepackt = new MemoryStream();
+        using (var packer = new System.IO.Compression.BrotliStream(gepackt, System.IO.Compression.CompressionLevel.Fastest, true))
+            packer.Write(inhalt);
+        var ausgepackt = 0;
+        Stream Quelle() { ausgepackt++; return new MemoryStream(gepackt.ToArray()); }
+
+        var dir = Path.Combine(Path.GetTempPath(), "OfficeTests-" + Guid.NewGuid().ToString("N"));
+        var ziel = Path.Combine(dir, "nativ", "probe.dll");
+        try
+        {
+            using (var erste = NativeDlls.Auspacken(Quelle, sha, ziel))
+            {
+                Check("DLL wird ausgepackt", File.ReadAllBytes(ziel).AsSpan().SequenceEqual(inhalt));
+                Check("keine halben Dateien daneben", Directory.GetFiles(Path.GetDirectoryName(ziel)!).Length == 1);
+
+                using var zweite = NativeDlls.Auspacken(Quelle, sha, ziel);
+                Check("zweiter Start packt nicht noch einmal aus", ausgepackt == 1, $"{ausgepackt}x");
+            }
+
+            // OfficeInstall laeuft als Administrator, der Temp-Ordner gehoert
+            // jedem: Eine untergeschobene DLL darf nie geladen werden.
+            File.WriteAllText(ziel, "untergeschoben");
+            using (NativeDlls.Auspacken(Quelle, sha, ziel))
+                Check("fremde DLL unter dem Namen wird ersetzt",
+                    ausgepackt == 2 && File.ReadAllBytes(ziel).AsSpan().SequenceEqual(inhalt));
+
+            var abgelehnt = false;
+            try { NativeDlls.Auspacken(Quelle, new string('0', 64), Path.Combine(dir, "falsch.dll")).Dispose(); }
+            catch (InvalidDataException) { abgelehnt = true; }
+            Check("falsche Pruefsumme wird abgelehnt", abgelehnt);
+
+            NativeDlls.Bereitstellen();
+            Check("ohne eingebettete DLLs passiert nichts", true);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------ Neuerungen
+
+    private static void NeuerungenNachUpdate()
+    {
+        const string text = "# Changelog\n\nKopf - zaehlt nicht\n- auch nicht\n\n## [Unveröffentlicht]\n\n### Neu\n\n- noch nicht da\n\n"
+            + "## [1.5.0] – 2027-01-02\n\n### Neu\n\n- **Fett mit `Code`** und\n  einer Folgezeile, siehe [hier](https://x/y).\n- Zweiter\n\n"
+            + "### Intern\n\n- nur fuer uns\n\n### Dokumentation\n\n- auch nicht\n\n### Behoben\n\n- Fehler\n\n## [1.4.1] - 2027-01-01\n\n### Intern\n\n- nichts fuer Anwender\n\n"
+            + "## [1.4.0] – 2026-12-28\n\n### Neu\n\n- Alt\n";
+        var alle = Neuerungen.Lies(text.Replace("\n", "\r\n"));
+        string Klar(NeuerungsZeile z) => (z.IstUeberschrift ? "#" : "") + string.Concat(z.Stuecke.Select(s => s.Text));
+        Check("Fassungen gelesen, Unveroeffentlichtes nicht",
+            string.Join(",", alle.Select(f => f.Fassung)) == "1.5.0,1.4.1,1.4.0", string.Join(",", alle.Select(f => f.Fassung)));
+        Check("Rubriken und Punkte, Folgezeilen verbunden, Internes fehlt",
+            string.Join("|", alle[0].Zeilen.Select(Klar)) == "#Neu|Fett mit Code und einer Folgezeile, siehe hier.|Zweiter|#Behoben|Fehler",
+            string.Join("|", alle[0].Zeilen.Select(Klar)));
+        Check("fett und Code werden erkannt",
+            alle[0].Zeilen[1].Stuecke[0] == new TextStueck("Fett mit ", true, false)
+            && alle[0].Zeilen[1].Stuecke[1] == new TextStueck("Code", true, true)
+            && !alle[0].Zeilen[1].Stuecke[2].Fett);
+        var kursiv = Neuerungen.Lies("## [2.0.0] - 2027-02-01\n\n### Neu\n\n- Im Modus *Offline* wie `*.xml`, 5 * 3\n  - Unterpunkt *so*\n")[0].Zeilen;
+        Check("kursiv erkannt, Stern in Code und Rechnung bleibt",
+            kursiv[1].Stuecke.Any(st => st.Kursiv && st.Text == "Offline")
+            && kursiv[1].Stuecke.Any(st => st.Code && st.Text == "*.xml")
+            && Klar(kursiv[1]).EndsWith(", 5 * 3"), Klar(kursiv[1]));
+        Check("Unterpunkt bleibt ein eigener Punkt", kursiv.Count == 3 && kursiv[2].Eingerueckt && Klar(kursiv[2]) == "Unterpunkt so");
+        Check("Datum ohne Strich davor", alle[0].Datum == "2027-01-02" && alle[1].Datum == "2027-01-01");
+        string Wahl(string? von, string auf) => string.Join(",", Neuerungen.Auswaehlen(alle, von, auf).Select(f => f.Fassung));
+        Check("ohne Vorfassung nur die aktuelle", Wahl(null, "1.4.0") == "1.4.0");
+        Check("mit Vorfassung alles dazwischen, rein Internes nicht",
+            Wahl("1.3.3", "1.5.0") == "1.5.0,1.4.0" && Wahl("1.4.0", "1.5.0") == "1.5.0" && Wahl("1.3.3", "1.4.0") == "1.4.0");
+
+        // Das echte Changelog: Zur neuesten Fassung muss es etwas zu sagen geben.
+        using (var stream = typeof(Neuerungen).Assembly.GetManifestResourceStream(Neuerungen.Ressource)!)
+        {
+            var echt = Neuerungen.Lies(new StreamReader(stream).ReadToEnd());
+            Check("CHANGELOG.md: neueste Fassung hat sichtbare Punkte",
+                echt.Count > 0 && echt[0].Zeilen.Any(z => !z.IstUeberschrift), echt.FirstOrDefault()?.Fassung);
+            Check("CHANGELOG.md: keine Auszeichnung bleibt als Zeichen stehen",
+                !echt.Any(f => f.Zeilen.Any(z => Klar(z).Contains("**") || Klar(z).Contains('`'))));
+        }
+
+        var dir = Path.Combine(Path.GetTempPath(), "OfficeTests-" + Guid.NewGuid().ToString("N"));
+        var gezeigt = Path.Combine(dir, "gezeigt.txt");
+        var arbeit = Path.Combine(dir, "update");
+        try
+        {
+            Directory.CreateDirectory(dir);
+            Check("ohne Update nichts", !Neuerungen.FrischAktualisiert("1.7.0", out _, () => false, arbeit, gezeigt));
+
+            // Update von einer Fassung, die noch keinen Merker schreibt (bis 1.6.0):
+            // Erkannt wird es an der eben eingespielten EXE im Arbeitsordner.
+            var ohneMerker = 0;
+            bool Zeichen() { ohneMerker++; return true; }
+            Check("Update von 1.6.0 wird erkannt",
+                Neuerungen.FrischAktualisiert("1.7.0", out var v1, Zeichen, arbeit, gezeigt) && v1 is null);
+            Check("beim zweiten Start nicht mehr", !Neuerungen.FrischAktualisiert("1.7.0", out _, Zeichen, arbeit, gezeigt));
+            Check("... und dafuer nicht einmal nachgesehen", ohneMerker == 1, $"{ohneMerker}x");
+
+            Neuerungen.MerkeVorher("1.7.0", arbeit);
+            Check("abgebrochenes Update: alte Fassung zeigt nichts",
+                !Neuerungen.FrischAktualisiert("1.7.0", out _, null, arbeit, gezeigt));
+            Neuerungen.MerkeVorher("1.7.0", arbeit);
+            Check("naechstes Update nennt die Vorfassung",
+                Neuerungen.FrischAktualisiert("1.8.0", out var v2, null, arbeit, gezeigt) && v2 == "1.7.0");
+            Check("auch das nur einmal", !Neuerungen.FrischAktualisiert("1.8.0", out _, null, arbeit, gezeigt)
+                                         && !Neuerungen.FrischAktualisiert("1.8.0", out _, Zeichen, arbeit, gezeigt));
+
+            Check("Nummer ohne Zusatz", Neuerungen.Zahlenteil("1.6.0+abc") == "1.6.0" && Neuerungen.Zahlenteil("v1.6.0-beta.1") == "1.6.0");
+            Check("fehlende EXE ist kein frisches Update", !Neuerungen.FrischGeladen(Path.Combine(dir, "fehlt.exe"), "1.7.0"));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
     private static void WriteConfig(string path, string productId, int edition, string? channel)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -1974,6 +2097,12 @@ internal static class Program
         Check("alles andere wird uebergangen", gemischt.Skipped == 3, gemischt.Skipped.ToString());
         Check("nichts landet ausserhalb des Paketordners",
             !File.Exists(Path.Combine(root, "ausserhalb.xml")) && !File.Exists(Path.Combine(schutzOrdner, "setup.exe")));
+
+        Console.WriteLine("\n== Eingebettete DLLs ==");
+        EingebetteteDlls();
+
+        Console.WriteLine("\n== Neuerungen nach dem Update ==");
+        NeuerungenNachUpdate();
 
         Console.WriteLine($"\nErgebnis: {_passed} bestanden, {_failed} fehlgeschlagen.");
 

@@ -19,6 +19,9 @@
     <AssemblyName>OfficeTests</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Wie in der EXE (Bauart.targets): JSON ueber Reflection gibt es mit
+         Native AOT nicht. Was hier durchlaeuft, laeuft auch dort. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
   <ItemGroup>
@@ -45,6 +48,8 @@
     <Compile Include="../../Services/AppInfo.cs" />
     <Compile Include="../../Services/ActivityLog.cs" />
     <Compile Include="../../Services/Authenticode.cs" />
+    <Compile Include="../../Services/NativeDlls.cs" />
+    <Compile Include="../../Services/Neuerungen.cs" />
   </ItemGroup>
 
   <!-- Dieselben Vorlagen wie in der EXE (OfficeInstall.csproj) - so prueft der
@@ -53,6 +58,7 @@
     <EmbeddedResource Include="../../package/**/*.xml;../../package/**/Version.txt">
       <LogicalName>Vorlagen/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="../../CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
 </Project>

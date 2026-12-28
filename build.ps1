@@ -7,9 +7,10 @@
 
  AUFRUF (normale PowerShell, KEINE Admin-Rechte noetig):
 
-   .\build.ps1                          # Standard: self-contained SingleFile-EXE
+   .\build.ps1                          # Standard: Native AOT, sonst Rueckfall
+   .\build.ps1 -Mode aot                # Native AOT oder Abbruch, kein Rueckfall
+   .\build.ps1 -Mode selfcontained      # ohne C++-Werkzeuge: EXE mit .NET darin
    .\build.ps1 -Mode framework          # kleine EXE, benoetigt .NET 10 Runtime
-   .\build.ps1 -Mode selfcontained      # explizit self-contained (= Standard)
    .\build.ps1 -Clean                   # vorher bin/ und obj/ loeschen
    .\build.ps1 -Sign -PfxPath cert.pfx  # nach dem Build signieren (PFX)
    .\build.ps1 -Sign                     # signieren mit Zertifikat aus dem Store
@@ -19,11 +20,16 @@
 #>
 [CmdletBinding()]
 param(
-    # Publish-Variante:
-    #   selfcontained = eigenstaendige EXE inkl. .NET (groesser, laeuft ueberall)
+    # Publish-Variante. Was sie im Einzelnen bedeuten, steht in Bauart.targets.
+    #   auto          = aot, wenn die C++-Werkzeuge von Visual Studio da sind,
+    #                   sonst selfcontained
+    #   aot           = Native AOT: am kleinsten, startet am schnellsten.
+    #                   Braucht zum Bauen "Desktopentwicklung mit C++".
+    #   selfcontained = eigenstaendige EXE mit eingepacktem .NET
     #   framework     = kleine EXE, benoetigt installiertes .NET 10 Desktop Runtime
-    [ValidateSet('selfcontained', 'framework')]
-    [string]$Mode = 'selfcontained',
+    # Alle ausser framework laufen auf jedem Zielrechner ohne Installation.
+    [ValidateSet('auto', 'aot', 'selfcontained', 'framework')]
+    [string]$Mode = 'auto',
 
     [string]$Runtime = 'win-x64',
     [string]$Configuration = 'Release',
@@ -120,29 +126,81 @@ Write-Ok "Restore abgeschlossen."
 # ---------------------------------------------------------------------
 # 6. Publish
 # ---------------------------------------------------------------------
-$selfContained = ($Mode -eq 'selfcontained')
-
-$publishArgs = @(
-    'publish', $projectFile.FullName,
-    '-c', $Configuration,
-    '-r', $Runtime,
-    '-o', $OutputDir,
-    "--self-contained", $selfContained.ToString().ToLower(),
-    "-p:PublishSingleFile=true",
-    "-p:IncludeNativeLibrariesForSelfExtract=true",
-    "-p:DebugType=none",
-    "-p:DebugSymbols=false"
-)
-# Kompression der eingebetteten Laufzeit lohnt nur im self-contained-Modus
-# (verkleinert die EXE deutlich; erster Start dauert minimal laenger).
-if ($selfContained) {
-    $publishArgs += "-p:EnableCompressionInSingleFile=true"
+# Native AOT linkt mit dem Linker von Visual Studio. Gesucht wird er genauso,
+# wie es der AOT-Compiler selbst tut (findvcvarsall.bat): ueber vswhere.
+function Find-CppTools {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (-not (Test-Path $vswhere)) { return $null }
+    & $vswhere -latest -prerelease -products * `
+        -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+        -property installationPath | Select-Object -First 1
 }
 
-Write-Step "Kompiliere ($Mode, $Runtime, $Configuration)..."
-Write-Host "    dotnet $($publishArgs -join ' ')" -ForegroundColor DarkGray
-& dotnet @publishArgs
-if ($LASTEXITCODE -ne 0) { Fail "dotnet publish fehlgeschlagen." }
+function Show-CppHint {
+    Write-Host '    So kommen sie dazu (einmalig, mehrere GB):' -ForegroundColor Yellow
+    Write-Host '      Visual Studio Installer -> Aendern -> "Desktopentwicklung mit C++"' -ForegroundColor Yellow
+    Write-Host '    oder ohne Visual Studio:' -ForegroundColor Yellow
+    Write-Host '      winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"' -ForegroundColor Yellow
+}
+
+# $bauart steht ab hier fest: aot, selfcontained oder framework.
+$bauart = $Mode
+$darfZurueckfallen = $false
+if ($Mode -eq 'auto' -or $Mode -eq 'aot') {
+    $cpp = Find-CppTools
+    if ($cpp) {
+        Write-Ok "C++-Werkzeuge gefunden: $cpp"
+        $bauart = 'aot'
+        $darfZurueckfallen = ($Mode -eq 'auto')
+    } elseif ($Mode -eq 'aot') {
+        Write-Warn 'Native AOT braucht die C++-Werkzeuge von Visual Studio - sie wurden nicht gefunden.'
+        Show-CppHint
+        Fail 'Ohne C++-Werkzeuge kein Native AOT. Ohne Installation baut: .\build.ps1 -Mode selfcontained'
+    } else {
+        Write-Warn 'C++-Werkzeuge von Visual Studio nicht gefunden - gebaut wird ohne Native AOT.'
+        Write-Warn 'Die EXE funktioniert genauso, ist aber groesser und startet langsamer.'
+        Show-CppHint
+        $bauart = 'selfcontained'
+    }
+}
+
+function Invoke-Publish($art) {
+    $publishArgs = @(
+        'publish', $projectFile.FullName,
+        '-c', $Configuration,
+        '-r', $Runtime,
+        '-o', $OutputDir,
+        "-p:DebugType=none",
+        "-p:DebugSymbols=false"
+    )
+    if ($art -eq 'framework') {
+        $publishArgs += @(
+            "--self-contained", "false",
+            "-p:PublishSingleFile=true",
+            "-p:IncludeNativeLibrariesForSelfExtract=true"
+        )
+    } else {
+        # Alles Weitere steht in Bauart.targets - an EINER Stelle fuer dieses
+        # Skript und die Workflows.
+        $publishArgs += "-p:Bauart=$art"
+    }
+
+    Write-Step "Kompiliere ($art, $Runtime, $Configuration)..."
+    Write-Host "    dotnet $($publishArgs -join ' ')" -ForegroundColor DarkGray
+    & dotnet @publishArgs | Out-Host
+    return ($LASTEXITCODE -eq 0)
+}
+
+$dllsVorher = @(Get-ChildItem -Path $OutputDir -Filter '*.dll' -File -ErrorAction SilentlyContinue | ForEach-Object Name)
+if (-not (Invoke-Publish $bauart)) {
+    if (-not $darfZurueckfallen) { Fail "dotnet publish fehlgeschlagen." }
+    # Etwa: Compiler da, aber das Windows SDK fehlt. Lieber eine EXE, die
+    # laeuft, als keine.
+    Write-Warn 'Native AOT ist gescheitert (Meldungen oben) - es wird ohne gebaut.'
+    Show-CppHint
+    $bauart = 'selfcontained'
+    if (-not (Invoke-Publish $bauart)) { Fail "dotnet publish fehlgeschlagen." }
+}
 
 # ---------------------------------------------------------------------
 # 6b. Aufraeumen: native Debug-Symbole (.pdb) entfernen
@@ -162,6 +220,10 @@ if ($pdbFiles) {
 $exePath = Join-Path $OutputDir $ExeName
 if (-not (Test-Path $exePath)) {
     Fail "Kompilierung meldete Erfolg, aber $exePath wurde nicht gefunden."
+}
+$daneben = @(Get-ChildItem -Path $OutputDir -Filter '*.dll' -File | Where-Object { $_.Name -notin $dllsVorher })
+if ($daneben.Count -gt 0) {
+    Fail "Neben $ExeName liegen DLLs ($($daneben.Name -join ', ')) - ausgeliefert wird aber nur die EXE."
 }
 $sizeMb = [math]::Round((Get-Item $exePath).Length / 1MB, 1)
 Write-Ok "EXE erstellt: $exePath ($sizeMb MB)"
@@ -206,10 +268,10 @@ Write-Host ""
 Write-Ok "Fertig."
 Write-Host "Ausgabe: $exePath" -ForegroundColor Green
 Write-Host "Die EXE gehoert in denselben Ordner, in dem frueher die start.bat lag (neben x32 und x64)." -ForegroundColor DarkGray
-if ($Mode -eq 'framework') {
-    Write-Warn "Framework-abhaengig: Zielrechner benoetigt das .NET 10 Desktop Runtime."
-} else {
-    Write-Host "Self-contained: laeuft auch ohne installiertes .NET." -ForegroundColor DarkGray
+switch ($bauart) {
+    'framework'     { Write-Warn "Framework-abhaengig: Zielrechner benoetigt das .NET 10 Desktop Runtime." }
+    'aot'           { Write-Host "Native AOT: laeuft ohne installiertes .NET und startet am schnellsten." -ForegroundColor DarkGray }
+    'selfcontained' { Write-Host "Self-contained: laeuft auch ohne installiertes .NET." -ForegroundColor DarkGray }
 }
 if (-not $Sign) {
     Write-Host "Tipp: Mit -Sign (und ggf. -PfxPath) signieren, um SmartScreen-/Scanner-Warnungen zu reduzieren." -ForegroundColor DarkGray

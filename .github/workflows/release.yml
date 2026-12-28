@@ -133,24 +133,39 @@ jobs:
             exit 1
           }
 
+          # Den Abschnitt zu dieser Nummer zeigt das Programm nach dem Update
+          # an. Eine Beta darf noch unter "Unveröffentlicht" stehen.
+          if (-not $beta -and -not (Select-String -Path CHANGELOG.md -SimpleMatch "## [$basis]" -Quiet)) {
+            Write-Host "::error::In CHANGELOG.md fehlt der Abschnitt '## [$basis]' - nach dem Update gaebe es nichts anzuzeigen."
+            exit 1
+          }
+
           "version=$version"          >> $env:GITHUB_OUTPUT
           "tag=v$version"             >> $env:GITHUB_OUTPUT
           "csproj=$($csproj.FullName)" >> $env:GITHUB_OUTPUT
           "beta=$($beta.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           "title=$titel"              >> $env:GITHUB_OUTPUT
 
-      - name: Kompilieren
+      # Native AOT: vorab in Maschinencode übersetzt, kleiner und schneller
+      # beim Start. Was das genau heißt, steht in Bauart.targets. Fehlen dem
+      # Läufer eines Tages die C++-Werkzeuge, scheitert das hier - statt still
+      # eine größere, langsamere EXE auszuliefern.
+      - name: Kompilieren (Native AOT)
         shell: pwsh
         run: |
           dotnet publish '${{ steps.version.outputs.csproj }}' `
             -c Release -r win-x64 -o publish `
-            --self-contained true `
-            -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true `
+            -p:Bauart=aot `
             -p:DebugType=none -p:DebugSymbols=false `
             -p:InformationalVersion='${{ steps.version.outputs.version }}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path 'publish/OfficeInstall.exe')) { throw 'EXE wurde nicht erzeugt.' }
+
+      # Mit AOT fällt manches erst beim Start auf. Ausgeliefert wird nur, was
+      # auch ein Fenster zeigt.
+      - name: Startet die EXE?
+        shell: powershell
+        run: ./tests/Starttest.ps1
 
       - name: Prüfsumme bilden
         id: hash

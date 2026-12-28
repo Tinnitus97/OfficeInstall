@@ -22,6 +22,10 @@ public partial class App : Application
             {
                 DataContext = vm
             };
+
+            // Erst wenn das Fenster steht: Der Dialog gehoert zu ihm, und die
+            // Suche laeuft dahinter schon.
+            desktop.MainWindow.Opened += async (_, _) => await vm.ZeigeNeuerungenNachUpdate();
         }
 
         base.OnFrameworkInitializationCompleted();
