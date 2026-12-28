@@ -43,8 +43,14 @@ public static class Neuerungen
     /// <summary>Name der eingebetteten Ressource.</summary>
     public const string Ressource = "CHANGELOG.md";
 
+    /// <summary>
+    /// Dasselbe auf Englisch - fuer die Oberflaeche auf Englisch. Es beginnt mit
+    /// der Fassung, die das Fenster brachte; aelteres zeigt es nie an.
+    /// </summary>
+    public const string RessourceEnglisch = "CHANGELOG.en.md";
+
     /// <summary>Abschnitte im Changelog, die nicht angezeigt werden.</summary>
-    private static readonly string[] NichtAnzeigen = { "Intern", "Dokumentation" };
+    private static readonly string[] NichtAnzeigen = { "Intern", "Internal", "Dokumentation", "Documentation" };
 
     private const string VorherDatei = "vorher.txt";
 
@@ -161,22 +167,51 @@ public static class Neuerungen
     // ------------------------------------------------------------ Lesen
 
     /// <summary>
-    /// Was seit <paramref name="vorher"/> neu ist, das Neueste zuerst. Ohne
-    /// bekannte Vorfassung nur das zur aktuellen.
+    /// Was seit <paramref name="vorher"/> neu ist, neueste Fassung zuerst - in
+    /// der Sprache der Oberflaeche. Ohne bekannte Vorfassung nur das der
+    /// aktuellen.
     /// </summary>
     public static IReadOnlyList<FassungsNeuerungen> Seit(string? vorher, string aktuell)
+        => Seit(vorher, aktuell, Localizer.I.Lang == AppLang.En);
+
+    /// <summary>
+    /// Wie oben, die Sprache ausdruecklich. Ausgewaehlt wird nach dem deutschen
+    /// Changelog. Auf Englisch steht dann jede Fassung aus CHANGELOG.en.md, die
+    /// es dort gibt; aeltere gibt es nur auf Deutsch und erscheinen so.
+    /// </summary>
+    public static IReadOnlyList<FassungsNeuerungen> Seit(string? vorher, string aktuell, bool englisch)
     {
         try
         {
-            using var stream = typeof(Neuerungen).Assembly.GetManifestResourceStream(Ressource);
-            if (stream is null) return Array.Empty<FassungsNeuerungen>();
-            using var reader = new StreamReader(stream);
-            return Auswaehlen(Lies(reader.ReadToEnd()), vorher, aktuell);
+            var deutsch = Auswaehlen(Lies(Text(Ressource)), vorher, aktuell);
+            return englisch ? Uebersetzt(deutsch, Lies(Text(RessourceEnglisch))) : deutsch;
         }
         catch
         {
             return Array.Empty<FassungsNeuerungen>();
         }
+    }
+
+    /// <summary>
+    /// Jede Fassung auf Englisch, die es in <paramref name="englisch"/> mit
+    /// sichtbaren Punkten gibt; die uebrigen bleiben deutsch.
+    /// </summary>
+    public static IReadOnlyList<FassungsNeuerungen> Uebersetzt(
+        IReadOnlyList<FassungsNeuerungen> deutsch, IEnumerable<FassungsNeuerungen> englisch)
+    {
+        var en = new Dictionary<string, FassungsNeuerungen>();
+        foreach (var f in englisch)
+            if (f.Zeilen.Count > 0) en.TryAdd(f.Fassung, f);
+        return deutsch.Select(f => en.TryGetValue(f.Fassung, out var e) ? e : f).ToList();
+    }
+
+    /// <summary>Der Text einer eingebetteten Datei - leer, wenn sie fehlt.</summary>
+    private static string Text(string ressource)
+    {
+        using var stream = typeof(Neuerungen).Assembly.GetManifestResourceStream(ressource);
+        if (stream is null) return "";
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     public static IReadOnlyList<FassungsNeuerungen> Auswaehlen(

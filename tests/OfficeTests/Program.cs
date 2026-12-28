@@ -67,6 +67,66 @@ internal static class Program
 
     // ------------------------------------------------------------ Neuerungen
 
+    /// <summary>
+    /// "Was ist neu?" auf Englisch: CHANGELOG.en.md hat zu jeder Fassung, die
+    /// es dort gibt, gleich viele Punkte wie CHANGELOG.md, und ab seiner
+    /// aeltesten Fassung jede - auch die naechste.
+    /// </summary>
+    private static void NeuerungenZweisprachig()
+    {
+        Console.WriteLine("== Neuerungen auf Deutsch und Englisch ==");
+        string Klar(NeuerungsZeile z) => (z.IstUeberschrift ? "#" : "") + string.Concat(z.Stuecke.Select(s => s.Text));
+        string Datei(string name)
+        {
+            using var s = typeof(Neuerungen).Assembly.GetManifestResourceStream(name);
+            return s is null ? "" : new StreamReader(s).ReadToEnd();
+        }
+        // Das Unveroeffentlichte zaehlt hier mit - als Fassung 999.0.0.
+        static string MitNaechster(string text)
+            => text.Replace("## [Unveröffentlicht]", "## [999.0.0]").Replace("## [Unreleased]", "## [999.0.0]");
+        var de = Neuerungen.Lies(MitNaechster(Datei(Neuerungen.Ressource)));
+        var en = Neuerungen.Lies(MitNaechster(Datei(Neuerungen.RessourceEnglisch)));
+        string Zaehlung(FassungsNeuerungen e) => $"{e.Fassung}: {e.Zeilen.Count}/{de.FirstOrDefault(d => d.Fassung == e.Fassung)?.Zeilen.Count}";
+        Check("CHANGELOG.en.md: jede Fassung gibt es auf Deutsch, mit gleich vielen Punkten",
+            en.Count > 0 && en.All(e => de.FirstOrDefault(d => d.Fassung == e.Fassung) is { } d && d.Zeilen.Count == e.Zeilen.Count),
+            string.Join(", ", en.Select(Zaehlung)));
+        var ab = en.Count > 0 ? en[^1].Fassung : "999.0.0";
+        var fehlt = de.Where(d => d.Zeilen.Count > 0 && !Neuerungen.IstNeuer(ab, d.Fassung) && en.All(e => e.Fassung != d.Fassung))
+                      .Select(d => d.Fassung).ToList();
+        Check($"CHANGELOG.en.md: ab {ab} jede Fassung auch auf Englisch, auch die naechste", fehlt.Count == 0, string.Join(", ", fehlt));
+        Check("CHANGELOG.en.md: keine Auszeichnung bleibt als Zeichen stehen",
+            !en.Any(f => f.Zeilen.Any(z => Klar(z).Contains("**") || Klar(z).Contains('`'))));
+
+        var deutsch = Neuerungen.Lies("## [1.5.0] – 2027-01-02\n\n### Neu\n\n- Zuerst\n\n## [1.4.0] – 2026-12-28\n\n### Neu\n\n- Alt\n");
+        var englisch = Neuerungen.Lies("## [1.5.0] – 2027-01-02\n\n### New\n\n- First\n\n### Internal\n\n- only for us\n\n### Documentation\n\n- nor this\n");
+        var gemischt = Neuerungen.Uebersetzt(deutsch, englisch);
+        string Liste(IEnumerable<FassungsNeuerungen> l) => string.Join("|", l.Select(f => f.Fassung + ":" + string.Join("/", f.Zeilen.Select(Klar))));
+        Check("Englisch: was es auf Englisch gibt, auf Englisch - der Rest deutsch, Internal und Documentation fehlen",
+            Liste(gemischt) == "1.5.0:#New/First|1.4.0:#Neu/Alt", Liste(gemischt));
+
+        // Die Fassung, die das Programm gerade hat: auf Deutsch aus CHANGELOG.md,
+        // auf Englisch aus CHANGELOG.en.md - oder, wenn es dort fehlt, deutsch.
+        var aktuell = de.First(d => d.Fassung != "999.0.0" && d.Zeilen.Count > 0).Fassung;
+        var erwartetEn = en.FirstOrDefault(e => e.Fassung == aktuell) ?? de.First(d => d.Fassung == aktuell);
+        string Erste(IReadOnlyList<FassungsNeuerungen> l) => l.Count == 1 ? Klar(l[0].Zeilen[0]) : "";
+        Check("Seit: die Fassung auf Deutsch und auf Englisch",
+            Erste(Neuerungen.Seit(null, aktuell, englisch: false)) == Klar(de.First(d => d.Fassung == aktuell).Zeilen[0])
+            && Erste(Neuerungen.Seit(null, aktuell, englisch: true)) == Klar(erwartetEn.Zeilen[0]),
+            $"{aktuell}: {Erste(Neuerungen.Seit(null, aktuell, englisch: false))} / {Erste(Neuerungen.Seit(null, aktuell, englisch: true))}");
+        var sprache = Localizer.I.Lang;
+        try
+        {
+            Localizer.I.Lang = AppLang.En;
+            var englischGestellt = Erste(Neuerungen.Seit(null, aktuell));
+            Localizer.I.Lang = AppLang.De;
+            var deutschGestellt = Erste(Neuerungen.Seit(null, aktuell));
+            Check("Seit folgt der eingestellten Sprache",
+                englischGestellt == Klar(erwartetEn.Zeilen[0]) && deutschGestellt == Klar(de.First(d => d.Fassung == aktuell).Zeilen[0]),
+                englischGestellt + " / " + deutschGestellt);
+        }
+        finally { Localizer.I.Lang = sprache; }
+    }
+
     private static void NeuerungenNachUpdate()
     {
         const string text = "# Changelog\n\nKopf - zaehlt nicht\n- auch nicht\n\n## [Unveröffentlicht]\n\n### Neu\n\n- noch nicht da\n\n"
@@ -105,6 +165,7 @@ internal static class Program
             Check("CHANGELOG.md: keine Auszeichnung bleibt als Zeichen stehen",
                 !echt.Any(f => f.Zeilen.Any(z => Klar(z).Contains("**") || Klar(z).Contains('`'))));
         }
+        NeuerungenZweisprachig();
 
         var dir = Path.Combine(Path.GetTempPath(), "OfficeTests-" + Guid.NewGuid().ToString("N"));
         var gezeigt = Path.Combine(dir, "gezeigt.txt");

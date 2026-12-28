@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+Diese Datei steckt in der EXE: Beim ersten Start nach einem Update zeigt
+OfficeInstall, was neu ist – auf Englisch aus `CHANGELOG.en.md`. Jede neue
+Version braucht dort ihren Abschnitt mit gleich vielen Punkten, sonst schlagen
+die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
+
 ## [Unveröffentlicht]
 
 ### Neu
@@ -13,6 +18,8 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 - **Was ist neu?** Beim ersten Start nach einem Update zeigt OfficeInstall
   einmal, was sich geändert hat – bei übersprungenen Versionen alles seither.
   An anderen PCs und bei späteren Starts kommt der Hinweis nicht.
+- Ist OfficeInstall auf Englisch eingestellt, erscheinen die Neuerungen auf
+  Englisch.
 
 ### Intern
 
@@ -25,6 +32,11 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
   Changelog-Abschnitt zur Nummer – er ist der Text der Neuerungen.
 - JSON und COM über Reflection sind gesperrt, damit mit Native AOT
   Unverträgliches schon beim Bauen auffällt.
+- Die englischen Neuerungen stehen in `CHANGELOG.en.md` (eingebettet mit
+  `WithCulture="false"`, sonst landete es wegen des `.en` in einer
+  Satelliten-DLL – mit Native AOT wäre es dann ganz weg). Die Prüfungen
+  verlangen jede Version ab der ersten englischen in beiden Dateien mit gleich
+  vielen Punkten, `release.yml` beide Abschnitte.
 
 ## [1.6.0] – 2026-12-23
 
