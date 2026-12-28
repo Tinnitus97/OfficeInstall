@@ -122,6 +122,13 @@ public partial class MainWindowViewModel : ObservableObject
             }, DispatcherPriority.Background);
         }
 
+        // Frisch aktualisiert? VOR dem Aufraeumen darunter: Den Merker legt die
+        // alte Fassung in den Arbeitsordner des Updates. Fassungen bis 1.6.0
+        // schreiben noch keinen - bei ihnen liegt die eingespielte EXE noch
+        // frisch dort.
+        _neuNachUpdate = Neuerungen.FrischAktualisiert(VersionString, out _vorherigeFassung,
+            () => Neuerungen.FrischGeladen(Path.Combine(UpdateService.WorkFolder, "OfficeInstall.exe"), VersionString));
+
         // Die heruntergeladene EXE eines Updates wird nach dem Austausch nicht
         // mehr gebraucht. Im Hintergrund, weil sie Augenblicke nach dem
         // Neustart noch gesperrt sein kann - dann eben beim naechsten Mal.
@@ -380,6 +387,36 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     private static string Tr(string de, string en) => Loc.Tr(de, en);
+
+    // ------------------------------------------------------------ Neuerungen
+
+    private readonly bool _neuNachUpdate;
+    private readonly string? _vorherigeFassung;
+
+    /// <summary>
+    /// Zeigt beim ersten Start nach einem Update einmal, was neu ist.
+    /// </summary>
+    public async Task ZeigeNeuerungenNachUpdate()
+    {
+        try
+        {
+            if (!_neuNachUpdate) return;
+
+            Log(_vorherigeFassung is null
+                ? Tr($"Aktualisiert auf Version {DisplayVersion}.", $"Updated to version {DisplayVersion}.")
+                : Tr($"Aktualisiert von Version {_vorherigeFassung} auf {DisplayVersion}.",
+                     $"Updated from version {_vorherigeFassung} to {DisplayVersion}."));
+
+            var neues = Neuerungen.Seit(_vorherigeFassung, VersionString);
+            if (neues.Count > 0 && ActiveWindow is { } window)
+                await NeuerungenDialog.Show(window, VersionString, _vorherigeFassung, neues);
+        }
+        catch (Exception ex)
+        {
+            // Eine Beigabe - sie darf das Programm nie aufhalten.
+            ActivityLog.Error("ZeigeNeuerungenNachUpdate", ex);
+        }
+    }
 
     // ------------------------------------------------------------ Beschriftungen
 
@@ -1049,6 +1086,10 @@ public partial class MainWindowViewModel : ObservableObject
 
             Log(Tr($"Version {entry.Version} geladen ({OfflineSource.FormatBytes(result.Bytes)}), Prüfsumme stimmt.",
                    $"Version {entry.Version} downloaded ({OfflineSource.FormatBytes(result.Bytes)}), checksum matches."));
+
+            // Daran erkennt die neue Fassung beim ersten Start, dass sie gerade
+            // eingespielt wurde - und zeigt einmal, was neu ist.
+            Neuerungen.MerkeVorher(VersionString);
 
             // Die neue Fassung tauscht sich selbst ein, sobald diese hier
             // beendet ist - siehe SelfUpdate.

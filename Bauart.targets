@@ -1,0 +1,157 @@
+<Project>
+
+  <!--
+    WIE DIE EXE GEBAUT WIRD. OfficeInstall.csproj bindet diese Datei ein;
+    build.ps1, build.yml und release.yml waehlen nur noch die Bauart:
+
+      -p:Bauart=aot            Native AOT: alles vorab in Maschinencode
+                               uebersetzt. Klein und startet am schnellsten.
+                               Braucht zum BAUEN die C++-Werkzeuge von
+                               Visual Studio, zum Laufen nichts.
+      -p:Bauart=selfcontained  Rueckfall ohne C++-Werkzeuge: eine EXE mit
+                               eingepacktem .NET, gekuerzt und voruebersetzt.
+      (ohne Angabe)            gewoehnlicher Bau zum Entwickeln, wie bisher.
+
+    Uebernommen vom COMPULAN Skript-Launcher, der genauso aufgebaut ist (.NET 10,
+    Avalonia, eine EXE, Administratorrechte). Dort gemessen im Dezember 2026 auf
+    einem Windows-Laeufer von GitHub, Start bis zum fertig gezeichneten Fenster
+    auf einem "neuen PC":
+
+      bisher (eingepacktes .NET)    47,4 MB   1,8 s
+      nur gekuerzt                  21,5 MB   2,2 s
+      gekuerzt und voruebersetzt    30,8 MB   0,8 s
+      Native AOT                    24,6 MB   0,4 s
+
+    NUR KUERZEN WAERE EIN FEHLER: Das Kuerzen (Trimming) wirft auch den
+    voruebersetzten Teil von .NET weg. Die EXE wird klein, aber langsamer als
+    vorher. Deshalb gehoert PublishReadyToRun immer dazu.
+  -->
+
+  <PropertyGroup>
+    <!-- Gilt fuer JEDE Bauart, auch beim Entwickeln: Was mit AOT nicht geht,
+         soll sofort auffallen und nicht erst in der fertigen EXE.
+         JSON deshalb nur ueber JsonDocument/JsonNode oder erzeugten Code
+         (JsonSerializerContext), nie ueber Reflection. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Bauart)' == 'aot'">
+    <PublishAot>true</PublishAot>
+    <!-- Auf Groesse statt Tempo optimiert: 3,5 MB kleiner, beim Start kein
+         messbarer Unterschied. -->
+    <OptimizationPreference>Size</OptimizationPreference>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- Kein Schalter im Quelltext. Nur damit der Compiler neu laeuft, wenn
+         im selben obj\ von einer Bauart zur anderen gewechselt wird - sonst
+         blieben die eingebetteten DLLs in der falschen EXE. -->
+    <DefineConstants>$(DefineConstants);NATIVE_DLLS_EINGEBETTET</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Bauart)' == 'selfcontained'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <!--
+    EINE DATEI TROTZ AOT. AOT packt nur .NET-Code in die EXE. Skia, HarfBuzz
+    und ANGLE (die Grafik von Avalonia) sind fertige DLLs und laegen sonst
+    daneben - auf dem Stick und beim Selbst-Update gibt es aber nur EINE EXE.
+
+    Deshalb werden sie hier gepackt und als Ressource eingebettet.
+    Services/NativeDlls.cs legt sie beim Start in den Temp-Ordner. Das macht
+    die Einzeldatei von .NET genauso.
+
+    Welche DLLs das sind, steht bewusst nirgends: Genommen wird, was die
+    NuGet-Pakete fuer Windows mitbringen. Benennt Avalonia eine um oder kommt
+    eine dazu, laeuft das von selbst mit.
+  -->
+  <UsingTask TaskName="NativeDllsPacken" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Dlls ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Ordner ParameterType="System.String" Required="true" />
+      <Gepackt ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Threading.Tasks" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Brotli packt hier 1,7 MB kleiner als GZip. MSBuild uebersetzt diesen
+        // Code gegen netstandard2.0, das Brotli nicht kennt - deshalb zur
+        // Laufzeit geholt. Unter "dotnet publish" ist es immer da.
+        var brotli = Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli");
+        if (brotli == null)
+        {
+            Log.LogError("Native AOT bitte mit build.cmd oder 'dotnet publish' bauen, nicht aus Visual Studio heraus.");
+            return false;
+        }
+
+        Directory.CreateDirectory(Ordner);
+        var ergebnis = new ITaskItem[Dlls.Length];
+        Parallel.For(0, Dlls.Length, i =>
+        {
+            var quelle = Dlls[i].GetMetadata("FullPath");
+            var name = Path.GetFileName(quelle);
+            var inhalt = File.ReadAllBytes(quelle);
+            string sha;
+            using (var rechner = SHA256.Create())
+                sha = BitConverter.ToString(rechner.ComputeHash(inhalt)).Replace("-", "").ToLowerInvariant();
+
+            // Der Name traegt die Pruefsumme: dieselbe DLL wird nur einmal gepackt.
+            var ziel = Path.Combine(Ordner, name + "." + sha.Substring(0, 16) + ".br");
+            if (!File.Exists(ziel))
+            {
+                var vorlaeufig = ziel + "." + Guid.NewGuid().ToString("N");
+                using (var raus = File.Create(vorlaeufig))
+                using (var packer = (Stream)Activator.CreateInstance(brotli, raus, (CompressionLevel)3 /* SmallestSize */))
+                    packer.Write(inhalt, 0, inhalt.Length);
+                try { File.Move(vorlaeufig, ziel); }
+                catch (IOException) { File.Delete(vorlaeufig); /* ein zweiter Bau war schneller */ }
+            }
+
+            var item = new Microsoft.Build.Utilities.TaskItem(ziel);
+            item.SetMetadata("LogicalName", "nativ/" + sha + "/" + name);
+            item.SetMetadata("WithCulture", "false");   // ".br" ist auch das Kuerzel fuer Bretonisch
+            ergebnis[i] = item;
+        });
+        Gepackt = ergebnis;
+        foreach (var item in ergebnis)
+            Log.LogMessage(MessageImportance.High, "  Eingebettet: " + item.GetMetadata("LogicalName").Substring(71)
+                + " (" + (new FileInfo(item.ItemSpec).Length / 1048576.0).ToString("0.0") + " MB gepackt)");
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="NativeDllsEinbetten" Condition="'$(Bauart)' == 'aot'"
+          DependsOnTargets="ResolvePackageAssets" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <_NativeDll Include="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(_NativeDll)' == ''"
+           Text="Keine nativen DLLs gefunden - ohne Skia zeichnet Avalonia nichts. Fehlt '-r win-x64'?" />
+    <NativeDllsPacken Dlls="@(_NativeDll)" Ordner="$(MSBuildThisFileDirectory)obj/nativ">
+      <Output TaskParameter="Gepackt" ItemName="EmbeddedResource" />
+    </NativeDllsPacken>
+  </Target>
+
+  <!-- Sie stecken jetzt in der EXE - daneben haben sie nichts mehr verloren. -->
+  <Target Name="NativeDllsNichtDaneben" Condition="'$(Bauart)' == 'aot'"
+          AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(NativeCopyLocalItems)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

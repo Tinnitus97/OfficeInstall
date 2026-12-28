@@ -33,6 +33,8 @@ internal static class Program
 
         try
         {
+            // Vor dem ersten Avalonia-Aufruf: die Grafik-DLLs aus der EXE.
+            Services.NativeDlls.Bereitstellen();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)

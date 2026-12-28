@@ -5,7 +5,6 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 
@@ -73,6 +72,8 @@
     <EmbeddedResource Include="package/**/*.xml;package/**/Version.txt">
       <LogicalName>Vorlagen/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Wird nach einem Update einmal angezeigt (Services/Neuerungen.cs). -->
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
   <!--
@@ -90,5 +91,8 @@
     <Compile Remove="publish/**" />
     <Compile Remove="tools/**" />
   </ItemGroup>
+
+  <!-- Native AOT und der Rueckfall ohne C++-Werkzeuge. -->
+  <Import Project="Bauart.targets" />
 
 </Project>

@@ -2,6 +2,30 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Neu
+
+- **Startet schneller, und die EXE ist etwa halb so groß.** OfficeInstall wird
+  jetzt vorab komplett in Maschinencode übersetzt (Native AOT) – wie der
+  COMPULAN Skript-Launcher, dort 0,4 statt 1,8 s bis zum Fenster. Es bleibt
+  bei einer EXE ohne Installation.
+- **Was ist neu?** Beim ersten Start nach einem Update zeigt OfficeInstall
+  einmal, was sich geändert hat – bei übersprungenen Versionen alles seither.
+  An anderen PCs und bei späteren Starts kommt der Hinweis nicht.
+
+### Intern
+
+- `Bauart.targets`: `-p:Bauart=aot` oder `selfcontained` (gekürzt und
+  vorübersetzt, ohne C++-Werkzeuge). Die Grafik-DLLs von Avalonia werden
+  gepackt eingebettet, `Services/NativeDlls.cs` legt sie geprüft in den
+  Temp-Ordner. `build.ps1 -Mode auto` (Standard) wählt selbst.
+- `tests/Starttest.ps1` startet die fertige EXE; `build.yml` und
+  `release.yml` rufen ihn auf. Beide verlangen außerdem einen
+  Changelog-Abschnitt zur Nummer – er ist der Text der Neuerungen.
+- JSON und COM über Reflection sind gesperrt, damit mit Native AOT
+  Unverträgliches schon beim Bauen auffällt.
+
 ## [1.6.0] – 2026-12-23
 
 Wünsche aus dem Forum: Programme und Sprachen wählen, ohne XML-Dateien zu
