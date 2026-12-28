@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -29,6 +30,12 @@ namespace OfficeInstall.Services;
 ///     Laden kann sie niemand austauschen.
 ///   - Was sie selbst nachlaedt, kommt nur aus System32 - nicht aus dem
 ///     Ordner, in dem sie liegt.
+///   - Und das Programm bekommt genau sie. .NET sucht eine Bibliothek, die
+///     per DllImport nur mit Namen angegeben ist ("libSkiaSharp"), ZUERST
+///     neben der EXE; dass sie schon geladen ist, zaehlt erst danach. Laege
+///     dort eine fremde DLL dieses Namens - auf dem Stick, im Download-Ordner -,
+///     liefe ihr Code in diesem Programm. Fuer die Assemblys, die
+///     Bereitstellen nennt, loest deshalb ein eigener Resolver diese Namen auf.
 ///
 /// Uebernommen vom COMPULAN Skript-Launcher.
 /// </summary>
@@ -46,11 +53,17 @@ public static class NativeDlls
     /// <summary>Haelt die Dateien gesperrt, solange das Programm laeuft.</summary>
     private static readonly List<FileStream> Gesperrt = new();
 
+    /// <summary>Die geladenen DLLs, nach Dateinamen ohne ".dll".</summary>
+    private static readonly Dictionary<string, IntPtr> Geladen = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
-    /// Packt aus und laedt. Muss vor dem ersten Avalonia-Aufruf laufen: Danach
-    /// findet Windows die DLLs allein am Namen, weil sie schon geladen sind.
+    /// Packt aus und laedt. Muss vor dem ersten Avalonia-Aufruf laufen.
+    /// <paramref name="umleiten"/>: die Assemblys, deren DllImports auf diese
+    /// DLLs zeigen (SkiaSharp, HarfBuzzSharp, Avalonia.HarfBuzz, Avalonia.Win32).
+    /// Ihre Importe bekommen genau die hier gepruefte DLL - nie eine, die neben
+    /// der EXE liegt.
     /// </summary>
-    public static void Bereitstellen()
+    public static void Bereitstellen(params Assembly[] umleiten)
     {
         var asm = typeof(NativeDlls).Assembly;
         var dlls = asm.GetManifestResourceNames()
@@ -81,8 +94,9 @@ public static class NativeDlls
                                          teile[1], Path.Combine(ordner, teile[2]));
                 });
 
-                foreach (var datei in offen) Laden(datei!.Name);
+                foreach (var datei in offen) Geladen[Path.GetFileNameWithoutExtension(datei!.Name)] = Laden(datei.Name);
                 Gesperrt.AddRange(offen!);
+                foreach (var assembly in umleiten) NativeLibrary.SetDllImportResolver(assembly, Aufloesen);
                 return;
             }
             catch (Exception ex)
@@ -153,12 +167,21 @@ public static class NativeDlls
         return null;
     }
 
-    private static void Laden(string pfad)
+    /// <summary>
+    /// Der DllImport-Resolver: eine der bereitgestellten DLLs, egal ob mit oder
+    /// ohne ".dll" verlangt. Jeder andere Name geht den gewoehnlichen Weg.
+    /// </summary>
+    public static IntPtr Aufloesen(string name, Assembly assembly, DllImportSearchPath? suchpfad)
+        => Geladen.TryGetValue(Path.GetFileNameWithoutExtension(name), out var modul) ? modul : IntPtr.Zero;
+
+    private static IntPtr Laden(string pfad)
     {
         const uint nurSystem32 = 0x00000800; // LOAD_LIBRARY_SEARCH_SYSTEM32
-        if (LoadLibraryExW(pfad, IntPtr.Zero, nurSystem32) == IntPtr.Zero)
+        var modul = LoadLibraryExW(pfad, IntPtr.Zero, nurSystem32);
+        if (modul == IntPtr.Zero)
             throw new DllNotFoundException(
                 $"{Path.GetFileName(pfad)} liess sich nicht laden (Windows-Fehler {Marshal.GetLastPInvokeError()}).");
+        return modul;
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]

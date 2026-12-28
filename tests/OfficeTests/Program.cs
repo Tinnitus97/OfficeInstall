@@ -56,8 +56,11 @@ internal static class Program
             catch (InvalidDataException) { abgelehnt = true; }
             Check("falsche Pruefsumme wird abgelehnt", abgelehnt);
 
-            NativeDlls.Bereitstellen();
+            NativeDlls.Bereitstellen(typeof(NativeDlls).Assembly);
             Check("ohne eingebettete DLLs passiert nichts", true);
+            Check("... und der Resolver kennt keine DLL: jeder Name geht den gewoehnlichen Weg",
+                NativeDlls.Aufloesen("libSkiaSharp", typeof(NativeDlls).Assembly, null) == IntPtr.Zero
+                && NativeDlls.Aufloesen("av_libGLESv2.dll", typeof(NativeDlls).Assembly, null) == IntPtr.Zero);
         }
         finally
         {

@@ -43,6 +43,11 @@
     <!-- Auf Groesse statt Tempo optimiert: 3,5 MB kleiner, beim Start kein
          messbarer Unterschied. -->
     <OptimizationPreference>Size</OptimizationPreference>
+    <!-- Jede Warnung des AOT-Compilers bricht den Bau ab. Sie bedeutet: Hier
+         geht mit Native AOT womoeglich etwas still verloren. So war es beim
+         RDP-Editor mit einer Bindung ueber Reflection - die Bildschirm-Kacheln
+         lagen in der EXE alle oben links, obwohl alles fehlerfrei uebersetzt war. -->
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
     <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
     <!-- Kein Schalter im Quelltext. Nur damit der Compiler neu laeuft, wenn
          im selben obj\ von einer Bauart zur anderen gewechselt wird - sonst
