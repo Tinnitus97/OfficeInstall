@@ -177,13 +177,30 @@ public static class NativeDlls
     private static IntPtr Laden(string pfad)
     {
         const uint nurSystem32 = 0x00000800; // LOAD_LIBRARY_SEARCH_SYSTEM32
-        var modul = LoadLibraryExW(pfad, IntPtr.Zero, nurSystem32);
+        // Wie bei NativeLibrary.Load: Ist die Datei kaputt, zeigt Windows sonst
+        // ein eigenes Fenster ("Ungueltiges Bild") und wartet auf OK, bevor die
+        // Meldung unten kommt. Danach gilt wieder, was vorher galt.
+        SetThreadErrorMode(KeineFenster, out var vorher);
+        IntPtr modul;
+        int fehler;
+        try
+        {
+            modul = LoadLibraryExW(pfad, IntPtr.Zero, nurSystem32);
+            fehler = Marshal.GetLastPInvokeError();
+        }
+        finally { SetThreadErrorMode(vorher, out _); }
         if (modul == IntPtr.Zero)
             throw new DllNotFoundException(
-                $"{Path.GetFileName(pfad)} liess sich nicht laden (Windows-Fehler {Marshal.GetLastPInvokeError()}).");
+                $"{Path.GetFileName(pfad)} liess sich nicht laden (Windows-Fehler {fehler}).");
         return modul;
     }
 
+    /// <summary>SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX - so laedt auch .NET selbst.</summary>
+    internal const uint KeineFenster = 0x0001 | 0x8000;
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
     private static extern IntPtr LoadLibraryExW(string pfad, IntPtr reserviert, uint schalter);
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern int SetThreadErrorMode(uint neu, out uint vorher);
 }

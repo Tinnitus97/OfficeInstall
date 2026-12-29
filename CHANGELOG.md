@@ -7,6 +7,14 @@ OfficeInstall, was neu ist – auf Englisch aus `CHANGELOG.en.md`. Jede neue
 Version braucht dort ihren Abschnitt mit gleich vielen Punkten, sonst schlagen
 die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
 
+## [Unveröffentlicht]
+
+### Intern
+
+- Grafik-DLLs werden wie bei .NET selbst ohne Fehlerfenster von Windows
+  geladen. Ließe sich eine nicht laden, wartete sonst erst ein Fenster
+  „Ungültiges Bild“ auf OK; jetzt kommt gleich die eigene Meldung.
+
 ## [1.6.1] – 2026-12-29
 
 ### Neu

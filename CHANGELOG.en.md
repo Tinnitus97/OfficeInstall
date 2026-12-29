@@ -9,6 +9,14 @@ Every new version needs its section here as well, with the same number of
 points as in `CHANGELOG.md` - the tests fail otherwise. Anything that only
 concerns the build goes under `### Internal` and is not shown.
 
+## [Unreleased]
+
+### Internal
+
+- Graphics DLLs are loaded without Windows error windows, as .NET itself
+  does. If one could not be loaded, a "Bad Image" window used to wait for OK
+  first; now the program's own message comes straight away.
+
 ## [1.6.1] – 2026-12-29
 
 ### New
