@@ -7,7 +7,7 @@ OfficeInstall, was neu ist – auf Englisch aus `CHANGELOG.en.md`. Jede neue
 Version braucht dort ihren Abschnitt mit gleich vielen Punkten, sonst schlagen
 die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
 
-## [Unveröffentlicht]
+## [1.6.1] – 2026-12-29
 
 ### Neu
 
