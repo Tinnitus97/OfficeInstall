@@ -9,7 +9,7 @@ Every new version needs its section here as well, with the same number of
 points as in `CHANGELOG.md` - the tests fail otherwise. Anything that only
 concerns the build goes under `### Internal` and is not shown.
 
-## [Unreleased]
+## [1.6.1] – 2026-12-29
 
 ### New
 
