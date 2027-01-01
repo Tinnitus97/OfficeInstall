@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "program": {
-    "version": "1.6.1",
-    "released": "2026-12-29",
-    "url": "https://github.com/Tinnitus97/OfficeInstall/releases/download/v1.6.1/OfficeInstall.exe",
-    "sha256": "e5c58a9eddb85730aeb1f5e0b74611ed522bf6573e63504c8d8af579f5e87e3c",
-    "notes": "https://github.com/Tinnitus97/OfficeInstall/releases/tag/v1.6.1"
+    "version": "1.6.2",
+    "released": "2027-01-01",
+    "url": "https://github.com/Tinnitus97/OfficeInstall/releases/download/v1.6.2/OfficeInstall.exe",
+    "sha256": "7b8b4ebb6ba8c31e636a8b2cd1a6e7fed711b709a3e0044bc59e486a1558b712",
+    "notes": "https://github.com/Tinnitus97/OfficeInstall/releases/tag/v1.6.2"
   },
   "configs": {
     "version": "69",
