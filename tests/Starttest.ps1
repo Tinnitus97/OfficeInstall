@@ -7,7 +7,7 @@
  verteilt ist.
 
  Laeuft unter Windows PowerShell 5.1 und PowerShell 7. Das Programm wird am
- Ende beendet. Uebernommen vom COMPULAN Skript-Launcher.
+ Ende beendet. Uebernommen vom Skript-Launcher.
 #>
 param(
     [string]$Exe = (Join-Path (Get-Location) 'publish\OfficeInstall.exe'),

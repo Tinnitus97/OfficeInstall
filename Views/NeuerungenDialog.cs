@@ -15,7 +15,7 @@ namespace OfficeInstall.Views;
 
 /// <summary>
 /// Zeigt nach einem Update, was neu ist. Siehe <see cref="Neuerungen"/>.
-/// Uebernommen vom COMPULAN Skript-Launcher.
+/// Uebernommen vom Skript-Launcher.
 /// </summary>
 public static class NeuerungenDialog
 {

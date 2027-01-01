@@ -4,7 +4,7 @@
 
 **Microsoft Office installieren — online oder aus vorliegenden Offline-Dateien, mit Warnung bei veraltetem Stand.**
 
-![Version](https://img.shields.io/badge/Version-1.6.0-blue)
+![Version](https://img.shields.io/badge/Version-1.6.2-blue)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 
@@ -25,6 +25,18 @@ und die *Inventarisierung*.
 ![Hauptfenster in heller Darstellung](docs/bilder/hauptfenster-hell.png)
 
 </details>
+
+### Neu in 1.6.1 und 1.6.2
+
+- **Startet schneller, und die EXE ist etwa halb so groß:** OfficeInstall wird
+  vorab komplett in Maschinencode übersetzt (Native AOT). Es bleibt bei einer
+  EXE ohne Installation.
+- **Was ist neu?** Beim ersten Start nach einem Update zeigt OfficeInstall
+  einmal, was sich geändert hat, auf Englisch, wenn es so eingestellt ist —
+  siehe [Selbstaktualisierung](#selbstaktualisierung).
+- **Eine fremde DLL neben der EXE wird nicht geladen:** Es gelten nur die
+  geprüften, eingebauten Grafik-DLLs. Lässt sich eine davon nicht laden, kommt
+  gleich die eigene Meldung statt eines Fensters von Windows.
 
 ### Neu in 1.6.0
 
@@ -278,6 +290,11 @@ Darin stehen zwei getrennte Stände:
 Gibt es etwas Neueres, erscheint über der Produktliste ein Streifen mit den
 passenden Schaltflächen — gibt es nichts, kostet das keinen Pixel.
 **Heruntergeladen und ersetzt wird nichts ohne Rückfrage.**
+
+Beim ersten Start nach einem Programm-Update zeigt OfficeInstall einmal
+**Was ist neu?**, bei übersprungenen Versionen alles seither. Der Text kommt
+aus dem eingebauten `CHANGELOG.md` bzw. `CHANGELOG.en.md`, je nach
+eingestellter Sprache. An anderen PCs und bei späteren Starts erscheint er nicht.
 
 ### Warum nicht die GitHub-Schnittstelle
 
