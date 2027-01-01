@@ -9,13 +9,13 @@ Every new version needs its section here as well, with the same number of
 points as in `CHANGELOG.md` - the tests fail otherwise. Anything that only
 concerns the build goes under `### Internal` and is not shown.
 
-## [Unreleased]
+## [1.6.2] – 2027-01-01
 
-### Internal
+### Fixed
 
-- Graphics DLLs are loaded without Windows error windows, as .NET itself
-  does. If one could not be loaded, a "Bad Image" window used to wait for OK
-  first; now the program's own message comes straight away.
+- If a graphics library cannot be loaded, for example because it is damaged,
+  the program's own message comes straight away. Before, a Windows "Bad
+  Image" window waited for OK first.
 
 ## [1.6.1] – 2026-12-29
 
