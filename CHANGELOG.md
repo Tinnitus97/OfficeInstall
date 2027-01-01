@@ -21,7 +21,7 @@ die Prüfungen fehl. Was nur den Bau betrifft, gehört unter `### Intern`.
 
 - **Startet schneller, und die EXE ist etwa halb so groß.** OfficeInstall wird
   jetzt vorab komplett in Maschinencode übersetzt (Native AOT) – wie der
-  COMPULAN Skript-Launcher, dort 0,4 statt 1,8 s bis zum Fenster. Es bleibt
+  Skript-Launcher, dort 0,4 statt 1,8 s bis zum Fenster. Es bleibt
   bei einer EXE ohne Installation.
 - **Was ist neu?** Beim ersten Start nach einem Update zeigt OfficeInstall
   einmal, was sich geändert hat – bei übersprungenen Versionen alles seither.

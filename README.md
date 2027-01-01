@@ -841,7 +841,7 @@ für Native AOT zusätzlich die C++-Werkzeuge von Visual Studio
 Die fertige EXE liegt anschließend im Ordner `publish`.
 
 **Native AOT:** Die EXE wird vorab komplett in Maschinencode übersetzt. Am
-COMPULAN Skript-Launcher, der genauso aufgebaut ist, gemessen: 0,4 statt 1,8 s
+Skript-Launcher, der genauso aufgebaut ist, gemessen: 0,4 statt 1,8 s
 bis zum fertigen Fenster und etwa halb so groß. Die Grafik-DLLs von Avalonia
 stecken gepackt in der EXE (`Bauart.targets`) und werden beim Start in den
 Temp-Ordner gelegt (`Services/NativeDlls.cs`) – es bleibt bei einer Datei.

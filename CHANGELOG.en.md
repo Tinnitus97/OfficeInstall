@@ -23,7 +23,7 @@ concerns the build goes under `### Internal` and is not shown.
 
 - **Starts faster, and the EXE is about half the size.** OfficeInstall is now
   compiled completely to machine code in advance (Native AOT) - like the
-  COMPULAN Skript-Launcher, where it takes 0.4 instead of 1.8 s until the
+  Skript-Launcher, where it takes 0.4 instead of 1.8 s until the
   window appears. It is still one EXE without installation.
 - **What's new?** On the first start after an update, OfficeInstall shows
   once what has changed - all of it since the last version you had, if
