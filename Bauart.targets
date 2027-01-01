@@ -12,7 +12,7 @@
                                eingepacktem .NET, gekuerzt und voruebersetzt.
       (ohne Angabe)            gewoehnlicher Bau zum Entwickeln, wie bisher.
 
-    Uebernommen vom COMPULAN Skript-Launcher, der genauso aufgebaut ist (.NET 10,
+    Uebernommen vom Skript-Launcher, der genauso aufgebaut ist (.NET 10,
     Avalonia, eine EXE, Administratorrechte). Dort gemessen im Dezember 2026 auf
     einem Windows-Laeufer von GitHub, Start bis zum fertig gezeichneten Fenster
     auf einem "neuen PC":

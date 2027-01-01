@@ -36,7 +36,7 @@ public sealed record FassungsNeuerungen(string Fassung, string Datum, IReadOnlyL
 /// Und er liegt auf dem PC, nicht beim Programm: An jedem anderen PC gibt es
 /// ihn nicht.
 ///
-/// Uebernommen vom COMPULAN Skript-Launcher.
+/// Uebernommen vom Skript-Launcher.
 /// </summary>
 public static class Neuerungen
 {
